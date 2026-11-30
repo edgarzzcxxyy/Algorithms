@@ -16,6 +16,7 @@ Algorithm practice and mock interview solutions (Python), grouped by core algori
 - [OOD](ood/): object-oriented design problems, kept separate because each combines several techniques (classes, hash maps, scans, rule methods). Files start with `Category: OOD` and `Core design:`. Locker, Parking Lot, Pizza Pricing
 
 ## Other
+- [Python notes](python-notes.md): Python syntax for algorithms (heapq custom order, custom sort, sorting a dict)
 - [Mock interviews](mock-interviews/): session logs with problem lists, interviewer notes, REACTO
 - [Behavioral](behavioral/): BQ notes and question list
 
