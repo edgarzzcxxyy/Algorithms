@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>系统稳定性</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday and personal: calm and exact, loud only when something is really at risk
+   IDEA a structural engineer's load sheet for one life: pillars, the beams between them, a stress test
+   PICTURE system map: four subsystems as gauges, beams as thick as the backup they give each other
+   COLOUR white and concrete planes, black ink; pine = stable, grey = acceptable, safety yellow = watch, vermilion = unstable
+   TYPE Hanken Grotesk throughout with system CJK fallback
+   LAYOUT laptop: map left, overall score and alerts right, sticky tab bar carrying live scores; phone: title, map, score, tabs */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121211);--ink:light-dark(#151514,#ecebe6);--mute:light-dark(#5f5f59,#a4a49c);
+--plane:light-dark(#eeeeea,#1d1d1b);--plane2:light-dark(#dfdfda,#2c2c29);--line:light-dark(#d2d2cc,#3a3a35);
+--f-st:light-dark(#1d7a52,#46c08a);--f-ok:light-dark(#9a9a92,#7d7d76);--f-wt:light-dark(#f0c400,#ffe14d);--f-dg:light-dark(#e04522,#ff6a4a);
+--stbg:light-dark(#d9efe3,#143628);--wtbg:light-dark(#fff2a0,#463d0e);--dgbg:light-dark(#fde1d9,#481c13);
+--stt:light-dark(#176244,#6fd6a3);--dgt:light-dark(#b0301a,#ff8d73)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk","PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px,env(safe-area-inset-right,0px)) clamp(20px,3vw,40px) max(5vw,16px,env(safe-area-inset-left,0px))}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 24px;padding-bottom:16px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800;text-wrap:balance}
+h2{font-size:20px;line-height:1.2;margin:0 0 12px;font-weight:700}
+h3{font-size:17px;margin:0;font-weight:700}
+p{margin:0 0 10px}
+.sub{margin:8px 0 0;color:var(--mute);max-width:62ch}
+.sync{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);white-space:nowrap}
+.sync i{width:9px;height:9px;border-radius:50%;background:var(--f-ok)}
+.sync.on i{background:var(--f-st)}.sync.bad i{background:var(--f-dg)}
+.ex{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;background:var(--wtbg);padding-top:14px;padding-bottom:14px}
+.ex p{margin:0;flex:1 1 320px}
+.hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;padding-top:clamp(14px,2vw,22px)}
+.mapcol{display:flex;flex-direction:column}
+.fig{position:relative;flex:1;min-height:360px;background:var(--plane);border-radius:18px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.nl{font-size:14px;fill:var(--mute)}.nv{font-weight:800}.nb{font-size:13px;font-weight:600}
+svg text{paint-order:stroke;stroke:var(--plane);stroke-width:4px}
+.cap{font-size:14px;color:var(--mute);margin:8px 2px 0}
+.sum{display:flex;flex-direction:column;gap:12px}
+.sumtop{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 18px}
+.big{font-size:clamp(68px,10vw,108px);font-weight:800;line-height:.9;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.formula{font-size:14px;color:var(--mute);margin:0;flex:1 1 200px}
+.red{margin:0}
+.badge{display:inline-block;font-size:14px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.l-st{background:var(--stbg);color:var(--stt)}.l-ok{background:var(--plane2);color:var(--ink)}.l-wt{background:var(--wtbg);color:var(--ink)}.l-dg{background:var(--dgbg);color:var(--dgt)}
+.alerts{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.alerts li{display:grid;grid-template-columns:12px minmax(0,1fr);gap:10px;align-items:baseline}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.f-st{background:var(--f-st)}.f-ok{background:var(--f-ok)}.f-wt{background:var(--f-wt)}.f-dg{background:var(--f-dg)}.f-tip{background:var(--line)}
+.more{color:var(--ink);font-size:14px}
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px);scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav a{flex:none;display:flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;border-radius:999px;color:var(--ink);text-decoration:none;font-weight:600}
+nav a:hover{background:var(--plane)}
+nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
+nav a b{font-size:13px;padding:1px 7px;border-radius:999px;font-variant-numeric:tabular-nums}
+main{display:grid;gap:16px;align-content:start;min-height:60vh}
+.card{background:var(--plane);border-radius:16px;padding:clamp(16px,2vw,22px)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+@media(max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.hero,.g2{grid-template-columns:minmax(0,1fr)}.fig{min-height:310px}}
+@media(max-width:600px){.g4{grid-template-columns:minmax(0,1fr)}}
+.hint{color:var(--mute);font-size:15px}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.m{margin:0 0 10px}
+.mh{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.mh span:last-child{color:var(--mute);text-align:right}
+.tr{display:block;height:10px;background:var(--plane2);border-radius:5px;overflow:hidden;margin-top:4px}
+.tr i{display:block;height:100%;border-radius:5px}
+.adj{font-size:14px;color:var(--mute);margin:12px 0 0}
+a.go{color:var(--ink);font-size:14px;font-weight:600}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-height:44px;width:100%}
+textarea{min-height:110px;font-size:14px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+label.f input,label.f select{color:var(--ink)}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+.btn{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;white-space:nowrap}
+.btn:hover{opacity:.88}.btn:active{transform:translateY(1px)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{background:var(--plane2)}
+.x{width:44px;height:44px;border:0;background:transparent;color:var(--mute);font-size:22px;border-radius:10px;cursor:pointer}
+.x:hover{background:var(--plane2);color:var(--ink)}
+.row{display:grid;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.crow{grid-template-columns:minmax(0,2fr) 5.5em 7.5em 6em 4.2em 44px}
+.prow{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) 44px}
+.rh{font-size:13px;color:var(--mute);border-bottom:0;padding-bottom:0}
+.row .badge{text-align:center}
+@media(max-width:600px){.crow{grid-template-columns:repeat(3,minmax(0,1fr)) 44px}.crow>:first-child{grid-column:1/4}.crow>.badge{grid-column:4;grid-row:2;padding:3px 4px}.crow>.x{grid-column:4;grid-row:1}.prow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.prow>:first-child{grid-column:1/3}.prow>.x{grid-column:3;grid-row:1}.rh{display:none}}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.gb{display:flex;height:34px;border-radius:8px;overflow:hidden;position:relative;margin-top:14px}
+.gb span{display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600}
+.gb .mk{position:absolute;top:-6px;bottom:-6px;width:4px;margin-left:-2px;background:var(--ink);border-radius:2px}
+.gl{position:relative;height:20px;font-size:13px;color:var(--mute)}
+.gl s{position:absolute;text-decoration:none;transform:translateX(-50%);white-space:nowrap}
+.rw{margin-top:6px}
+.rwn{font-size:clamp(40px,6vw,56px);font-weight:800;line-height:1;letter-spacing:-.03em}
+.rwt{position:relative;height:22px;background:var(--plane2);border-radius:11px;margin:14px 0 26px}
+.rwt i{position:absolute;left:0;top:0;bottom:0;border-radius:11px}
+.rwt s{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);text-decoration:none}
+.rwt s b{position:absolute;top:32px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:500;color:var(--mute);white-space:nowrap}
+.circs{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-bottom:16px}
+.cc{border-radius:12px;background:var(--bg);padding:10px;min-height:96px;display:flex;flex-direction:column;gap:8px}
+.cc.empty{background:transparent;border:1.5px dashed var(--line)}
+.cc h3{font-size:14px;display:flex;justify-content:space-between}
+.cc h3 span{color:var(--mute);font-weight:500}
+.pp{display:flex;flex-wrap:wrap;gap:5px}
+.pp i{font-style:normal;font-size:13px;padding:2px 8px;border-radius:999px;border:1.5px solid var(--ink);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.pp i.c3{background:var(--plane2)}.pp i.c4,.pp i.c5{background:var(--ink);color:var(--bg)}.pp i.c5{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--ink)}
+.pp i.c1,.pp i.c2{border-color:var(--line);color:var(--mute)}
+.sl{display:grid;grid-template-columns:4em minmax(0,1fr) 2.2em;gap:12px;align-items:center;min-height:52px}
+.sl output{font-weight:800;font-size:20px;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;border:0;padding:0;height:44px}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--plane2)}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--plane2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--ink);margin-top:-9px;border:3px solid var(--bg)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--ink);border:3px solid var(--bg)}
+.fac{background:var(--bg);border-radius:14px;padding:14px;display:grid;gap:10px}
+.fac.off{opacity:.6}
+.fr1{display:grid;grid-template-columns:minmax(0,1fr) 9.5em 44px;gap:8px}
+.fr2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media(max-width:600px){.fr1{grid-template-columns:minmax(0,1fr) 44px}.fr1 select{grid-column:1/2;grid-row:2}.fr2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fr2 label:last-child{grid-column:1/3}}
+.fname{font-weight:600}
+.steps{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:15px}
+.steps li{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:8px}
+.steps b{color:var(--mute);font-weight:600}
+.vt{margin:4px 0 0;padding:8px 12px;border-radius:10px;font-weight:600}
+.facs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:900px){.facs{grid-template-columns:minmax(0,1fr)}}
+.rule{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;counter-reset:s}
+.rule div{background:var(--bg);border-radius:12px;padding:12px}
+.rule b{display:block}
+@media(max-width:600px){.rule{grid-template-columns:minmax(0,1fr)}}
+.presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:760px){.presets{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pre{font:inherit;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;min-height:72px;cursor:pointer;color:var(--ink)}
+.pre:hover{border-color:var(--ink)}
+.pre b{display:block}.pre span{font-size:14px;color:var(--mute)}
+.cs{display:grid;grid-template-columns:8em minmax(0,1fr) 3em auto;gap:10px;align-items:center;margin-top:12px}
+@media(max-width:600px){.cs{grid-template-columns:minmax(0,1fr) 3em}.cs select{grid-column:1/3}.cs .btn{grid-column:1/3}}
+.srow{display:grid;grid-template-columns:3.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;padding:6px 0}
+.st{position:relative;height:16px;background:var(--plane2);border-radius:8px}
+.st i{position:absolute;left:0;top:0;bottom:0;border-radius:8px;transition:width .45s ease}
+.st s{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink);text-decoration:none}
+.st u{position:absolute;top:0;bottom:0;width:1px;background:var(--mute);opacity:.6}
+.sv{font-size:14px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ctl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;margin:6px 0 10px}
+@media(prefers-reduced-motion:reduce){.st i{transition:none}}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mx select{min-width:3.6em;padding:6px;min-height:40px}
+.mx td,.mx th{padding:5px 4px;text-align:center}
+.mx th:first-child,.mx td:first-child{text-align:left}
+.scroll{overflow-x:auto}
+.lr{display:grid;grid-template-columns:3em minmax(0,1fr) 3em;gap:10px;align-items:center;height:58px}
+.spark{position:relative;height:50px}
+.spark svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.lr b{text-align:center;padding:2px 0;border-radius:999px;font-size:14px}
+.logbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+@media(max-width:600px){.logbar{grid-template-columns:minmax(0,1fr)}}
+details{background:var(--plane);border-radius:16px;padding:14px 18px}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+details p,details li{color:var(--mute);font-size:15px}
+.toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:999px;padding:8px 8px 8px 18px;display:flex;align-items:center;gap:12px;z-index:20;max-width:calc(100% - 32px);box-shadow:0 6px 24px rgb(0 0 0/.18)}
+.toast[hidden]{display:none}
+.toast button{font:inherit;font-weight:700;background:var(--bg);color:var(--ink);border:0;border-radius:999px;min-height:36px;padding:0 14px;cursor:pointer}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.stack td:empty{display:none}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div>
+    <h1>系统稳定性</h1>
+    <p class="sub">学业、金钱、人际、身心四个子系统互相托底。目标不是每项满分，而是有冗余：一个出事，别的能接住。</p>
+  </div>
+  <div class="sync" id="sync" aria-live="polite"><i></i><span>本地</span></div>
+</header>
+<div id="banner"></div>
+<section class="band hero">
+  <div class="mapcol">
+    <div class="fig"><svg id="map" role="img" aria-label="四个子系统的稳定度，以及它们之间能互相接住多少"></svg></div>
+    <p class="cap" id="cap">圆环是子系统的稳定度，连线越粗，两边越能互相接住。点圆环去修改。</p>
+  </div>
+  <div class="sum" id="sum"></div>
+</section>
+<nav class="tabs" id="tabs" aria-label="分区"></nav>
+<main class="band" id="panel"></main>
+<div class="toast" id="toast" hidden><span id="tmsg"></span><button id="tundo" type="button">撤销</button></div>
+<script>
+{
+const K=['academic','money','people','mind'];
+const DN={academic:'学业',money:'金钱',people:'人际',mind:'身心'};
+const TABS=[['overview','总览'],['academic','学业'],['money','金钱'],['people','人际'],['mind','身心'],['factors','因素'],['stress','压力测试'],['log','记录'],['setup','设置']];
+const GRADES=['—','A+','A','A-','B+','B','B-','C+','C','C-','D','F'];
+const GS={'A+':100,A:100,'A-':90,'B+':75,B:52,'B-':32,'C+':20,C:12,'C-':6,D:0,F:0};
+const glv=g=>!(g in GS)?'':GS[g]>=90?'st':GS[g]>=75?'ok':GS[g]>=50?'wt':'dg';
+const GLT={st:'理想',ok:'底线',wt:'警戒',dg:'不稳'};
+const CIRC=['社团','课友','兴趣爱好','求职','Research','伴侣','家人','老朋友','其他'];
+const FRIEND=['社团','课友','兴趣爱好','求职','Research'];
+const CLOSE=['','1 认识','2 普通','3 朋友','4 能求助','5 最亲近'];
+const DIFF=['','1 轻松','2 偏易','3 正常','4 难','5 很难'];
+const EFF=[[-3,'−3 很不稳'],[-2,'−2 不稳'],[-1,'−1 略不稳'],[1,'+1 略稳'],[2,'+2 稳'],[3,'+3 很稳']];
+const NEED={yes:'需要',maybe:'可有可无',no:'不需要'};
+const FST={prop:'正在考虑',on:'已在生活中',off:'已放弃'};
+const MINDF=[['sleep','睡眠'],['energy','能量'],['mood','情绪'],['body','身体']];
+const FIX={academic:'让别的课更轻松',money:'多留一点现金',people:'多见见别的圈子的人',mind:'先保住睡眠'};
+const DEP={academic:{mind:.5,people:.2,money:.1},people:{mind:.6,academic:.2,money:.05},mind:{academic:.6,people:.4,money:.35},money:{mind:.45,academic:.2,people:.1}};
+const SHOCKS=[{dim:'academic',mag:30,t:'一门课崩了',x:'学业 −30'},{dim:'people',mag:35,t:'和重要的人闹翻',x:'人际 −35'},{dim:'money',mag:30,t:'一笔意外支出',x:'金钱 −30'},{dim:'mind',mag:30,t:'病了或失眠两周',x:'身心 −30'}];
+const LV=s=>s>=75?'st':s>=60?'ok':s>=40?'wt':'dg';
+const LVT={st:'稳定',ok:'可接受',wt:'警戒',dg:'不稳'};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+const clamp=(x,a=0,b=100)=>Math.max(a,Math.min(b,x));
+const r1=x=>String(Math.round(x*10)/10);
+const usd=x=>(x<0?'−$':'$')+Math.abs(Math.round(x)).toLocaleString('en-US');
+const sg=x=>(x>0?'+':x<0?'−':'±')+Math.abs(x);
+const nid=()=>Math.random().toString(36).slice(2,9);
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ymd(new Date());
+const opts=(list,v)=>list.map(([k,t])=>`<option value="${esc(k)}"${String(k)===String(v)?' selected':''}>${esc(t)}</option>`).join('');
+function pw(x,p){p=p.slice().sort((a,b)=>a[0]-b[0]);if(!isFinite(x))return 0;if(x<=p[0][0])return p[0][1];for(let i=1;i<p.length;i++){const[a,b]=p[i-1],[c,d]=p[i];if(x<=c)return b+(d-b)*(x-a)/(c-a)}return p[p.length-1][1]}
+function wavg(a){let s=0,w=0;for(const[v,k]of a){if(v==null||!isFinite(v))continue;s+=v*k;w+=k}return w?s/w:null}
+
+const SUP0={money:{mind:2,academic:1,people:1},people:{mind:3,money:1,academic:2},academic:{money:1,mind:1,people:1},mind:{academic:2,people:2,money:1}};
+const SET0={gpaStable:3.7,gpaOk:3.6,gpaWatch:3.3,budget:12,runwayStable:6,runwayOk:3,circles:4};
+function blank(){return{v:1,example:false,updated:0,set:{...SET0},sup:JSON.parse(JSON.stringify(SUP0)),academic:{gpa:'',courses:[]},money:{cash:'',spend:'',income:'',debt:'',cards:0},people:[],mind:{sleep:5,energy:5,mood:5,body:5},factors:[],log:[]}}
+function exLog(){const seq={academic:[82,80,76,72,76,80,83,84],money:[74,73,72,70,71,73,76,78],people:[70,71,68,65,69,73,75,77],mind:[66,62,57,53,57,60,62,63]};const notes={3:'期中周，睡得很少',5:'开始 12 点前睡'};const out=[];for(let i=0;i<8;i++){const d=new Date();d.setDate(d.getDate()-7*(8-i));const s={};K.forEach(k=>s[k]=seq[k][i]);const v=K.map(k=>s[k]);s.o=Math.round(.55*v.reduce((a,b)=>a+b)/4+.3*Math.min(...v)+.15*85);out.push({d:ymd(d),s,note:notes[i]||''})}return out}
+function example(){const b=blank();return{...b,example:true,
+ academic:{gpa:3.65,courses:[{id:'c1',name:'算法',cr:4,diff:4,g:'A-'},{id:'c2',name:'操作系统',cr:4,diff:5,g:'B'},{id:'c3',name:'统计',cr:3,diff:2,g:'A'},{id:'c4',name:'写作课',cr:3,diff:2,g:'A-'}]},
+ money:{cash:4200,spend:1400,income:900,debt:0,cards:1},
+ people:[{id:'p1',name:'Yuki',circle:'社团',close:4},{id:'p2',name:'Leo',circle:'社团',close:3},{id:'p3',name:'Kai',circle:'课友',close:2},{id:'p4',name:'Mia',circle:'课友',close:2},{id:'p5',name:'妈妈',circle:'家人',close:5},{id:'p6',name:'Ray',circle:'兴趣爱好',close:2},{id:'p7',name:'Sam',circle:'老朋友',close:3}],
+ mind:{sleep:6,energy:4,mood:5,body:7},
+ factors:[{id:'f1',dim:'money',name:'再开一张信用卡',eff:-2,ben:'返现、积分、攒信用记录',need:'no',st:'prop'},{id:'f2',dim:'academic',name:'下学期再加一门很难的高阶课',eff:-2,ben:'能学到很多，对找工作有帮助',need:'yes',st:'prop'},{id:'f3',dim:'money',name:'每月自动存 $100',eff:1,ben:'存款慢慢变厚',need:'yes',st:'on'},{id:'f4',dim:'people',name:'每周固定的社团活动',eff:1,ben:'稳定见到一群人',need:'yes',st:'on'},{id:'f5',dim:'mind',name:'12 点前睡觉',eff:2,ben:'第二天有能量',need:'yes',st:'on'}],
+ log:exLog()}}
+function normalize(o){const b=blank();if(!o||typeof o!=='object')return b;const r={...b,...o};r.set={...b.set,...(o.set||{})};r.sup={};for(const k of K)r.sup[k]={...b.sup[k],...((o.sup||{})[k]||{})};r.academic={...b.academic,...(o.academic||{})};r.money={...b.money,...(o.money||{})};r.mind={...b.mind,...(o.mind||{})};const arr=a=>(Array.isArray(a)?a:[]).filter(x=>x&&typeof x==='object').map(x=>({...x,id:String(x.id||nid())}));r.academic.courses=arr(r.academic.courses);r.people=arr(o.people);r.factors=arr(o.factors);r.log=(Array.isArray(o.log)?o.log:[]).filter(e=>e&&e.d&&e.s);return r}
+
+function compute(st){
+ const S=st.set,A=st.academic,M=st.money,P=st.people,Mi=st.mind,d={},al=[];
+ const add=(lv,dim,t)=>al.push({lv,dim,t});
+ const gpa=parseFloat(A.gpa),hasG=isFinite(gpa)&&gpa>0;
+ const gpaS=hasG?pw(gpa,[[2.7,0],[3,22],[num(S.gpaWatch),50],[num(S.gpaOk),78],[num(S.gpaStable),100]]):null;
+ const cs=A.courses.filter(c=>c.g in GS&&num(c.cr)>0),crT=cs.reduce((s,c)=>s+num(c.cr),0);
+ const gradeS=crT?cs.reduce((s,c)=>s+GS[c.g]*num(c.cr),0)/crT:null;
+ const dp=A.courses.reduce((s,c)=>s+num(c.diff)*num(c.cr)/4,0),bud=Math.max(1,num(S.budget));
+ const hard=A.courses.filter(c=>num(c.diff)>=5).length;
+ let loadS=null;if(A.courses.length){loadS=pw(dp/bud,[[.85,100],[1,85],[1.2,55],[1.5,20],[1.8,0]]);if(hard>1)loadS=Math.max(0,loadS-20*(hard-1))}
+ d.academic={base:wavg([[gpaS,.4],[gradeS,.35],[loadS,.25]]),dp,hard,parts:[{t:'GPA',v:gpaS,x:hasG?gpa.toFixed(2):'未填'},{t:'本学期成绩',v:gradeS,x:crT?cs.length+' 门已估':'未填'},{t:'难度负荷',v:loadS,x:A.courses.length?r1(dp)+' / '+bud+' 难度点':'没有课'}]};
+ if(hasG&&gpa<num(S.gpaWatch))add('dg','academic',`GPA ${gpa.toFixed(2)} 低于警戒线 ${S.gpaWatch}`);else if(hasG&&gpa<num(S.gpaOk))add('wt','academic',`GPA ${gpa.toFixed(2)} 低于你能接受的 ${S.gpaOk}`);
+ for(const c of A.courses){const l=glv(c.g),n=c.name||'未命名的课';if(l==='dg')add('dg','academic',`「${n}」预期 ${c.g}，在不稳区`);else if(l==='wt')add('wt','academic',`「${n}」预期 ${c.g}，离 B+ 底线差一档`)}
+ if(A.courses.length&&dp>bud)add(dp>bud*1.2?'dg':'wt','academic',`难度点 ${r1(dp)} 超过预算 ${bud}：换掉一门难课，或者让别的课更轻松`);
+ if(hard>1)add('wt','academic',`同时上 ${hard} 门「很难」的课`);
+ const cash=num(M.cash),spend=num(M.spend),inc=num(M.income),debt=num(M.debt),cards=num(M.cards),sp=Math.max(1,spend);
+ const runway=cash/sp,flow=(inc-spend)/sp,debtM=debt/sp,mEmpty=!cash&&!spend&&!inc&&!debt;
+ const runS=spend?pw(runway,[[0,0],[1,25],[num(S.runwayOk),62],[num(S.runwayStable),92],[num(S.runwayStable)*1.5,100]]):null;
+ const flowS=spend?pw(flow,[[-.6,0],[-.3,35],[0,72],[.15,100]]):null;
+ const debtS=spend?pw(debtM,[[0,100],[.5,75],[1,55],[3,20],[6,0]]):(debt?0:null);
+ const cardS=pw(cards,[[0,100],[1,85],[2,65],[4,30],[6,0]]);
+ d.money={base:mEmpty?null:wavg([[runS,.45],[flowS,.15],[debtS,.25],[cardS,.15]]),runway,flow,debtM,parts:[{t:'存款能撑',v:runS,x:spend?r1(runway)+' 个月':'填每月支出'},{t:'每月收支',v:flowS,x:spend?usd(inc-spend)+' / 月':'—'},{t:'欠款',v:debtS,x:debt?usd(debt):'无'},{t:'信用卡和额度',v:cardS,x:cards+' 张'}]};
+ if(spend){if(runway<1)add('dg','money',`存款只够撑 ${r1(runway)} 个月`);else if(runway<num(S.runwayOk))add('wt','money',`存款够撑 ${r1(runway)} 个月，低于底线 ${S.runwayOk} 个月`);if(flow<-.3)add('wt','money',`每月净流出 ${usd(spend-inc)}，存款在变薄`)}
+ if(debt>0&&debtM>=1)add(debtM>=3?'dg':'wt','money',`欠款 ${usd(debt)}，相当于 ${r1(debtM)} 个月的支出`);
+ if(cards>=2)add('tip','money',`开着 ${cards} 张信用卡或额度：每张都是不稳定因素，确认你真的需要它们的 benefit`);
+ const cl=P.filter(p=>num(p.close)>=3),circ={};for(const p of cl)circ[p.circle]=(circ[p.circle]||0)+1;
+ const nC=Object.keys(circ).length,top=Object.entries(circ).sort((a,b)=>b[1]-a[1])[0],share=cl.length?top[1]/cl.length:0;
+ const crisis=P.filter(p=>num(p.close)>=4).length,tg=Math.max(2,num(S.circles));
+ const divS=P.length?pw(nC,[[0,0],[1,25],[tg,100]]):null,conS=cl.length?pw(share,[[.4,100],[.6,65],[.8,35],[1,15]]):(P.length?0:null),criS=P.length?pw(crisis,[[0,0],[1,40],[2,65],[3,85],[5,100]]):null;
+ d.people={base:P.length?wavg([[divS,.4],[conS,.25],[criS,.35]]):null,circ,nC,share,top,crisis,parts:[{t:'圈子多样',v:divS,x:nC+' / '+tg+' 类圈子'},{t:'不过度集中',v:conS,x:cl.length?`「${top[0]}」占 ${Math.round(share*100)}%`:'还没有'},{t:'出事能找的人',v:criS,x:crisis+' 人'}]};
+ if(P.length){const miss=FRIEND.filter(c=>!circ[c]);if(nC<tg)add(nC<=1?'dg':'wt','people',`亲近的人只来自 ${nC} 类圈子${miss.length?'，还没有：'+miss.slice(0,4).join('、'):''}`);if(cl.length>=3&&share>.6)add('wt','people',`${Math.round(share*100)}% 的亲近朋友都在「${top[0]}」，那里出事会一次失去很多`);if(crisis<2)add(crisis?'wt':'dg','people',crisis?'只有 1 个出事时能找的人':'还没有出事时能找的人')}
+ const mv=MINDF.map(([k])=>clamp(num(Mi[k]),1,10));
+ d.mind={base:mv.reduce((a,b)=>a+b,0)/4*10,parts:MINDF.map(([k,t],i)=>({t,v:mv[i]*10,x:mv[i]+' / 10'}))};
+ MINDF.forEach(([k,t],i)=>{if(mv[i]<=3)add('wt','mind',`${t}只有 ${mv[i]}/10`)});
+ for(const k of K){const fs=st.factors.filter(f=>f.st==='on'&&f.dim===k);const D=d[k];D.empty=D.base==null;D.adj=clamp(fs.reduce((s,f)=>s+num(f.eff)*4,0),-25,25);D.nf=fs.length;D.score=Math.round(clamp(D.empty?50:D.base+D.adj))}
+ if(d.mind.score<40)add('dg','mind','身心在不稳区：这时候先别做任何会增加不稳定的决定');
+ const B={},src={};
+ for(const x of K){let b=0;src[x]=[];for(const y of K){if(y===x||d[y].empty)continue;const v=num(st.sup[y]?.[x])/3*clamp(d[y].score-40,0,50)/50;b+=v;if(v>=.05)src[x].push([y,v])}B[x]=b;src[x].sort((p,q)=>q[1]-p[1])}
+ const sc=K.map(k=>d[k].score),mean=sc.reduce((a,b)=>a+b,0)/4,weak=Math.min(...sc),weakK=K[sc.indexOf(weak)];
+ const red=K.reduce((s,k)=>s+Math.min(1,B[k]),0)/4,overall=Math.round(.55*mean+.3*weak+.15*100*red);
+ const single=K.filter(k=>!d[k].empty&&B[k]<.5);
+ for(const k of single)add('wt',k,`出事时几乎没有别的子系统能接住它（单点风险）`);
+ for(const k of K)if(!d[k].empty&&d[k].score<40&&!al.some(a=>a.dim===k&&a.lv==='dg'))add('dg',k,`只有 ${d[k].score} 分，在不稳区`);
+ const ord={dg:0,wt:1,tip:2};al.sort((a,b)=>ord[a.lv]-ord[b.lv]);
+ return{d,B,src,mean,weak,weakK,red,overall,single,covered:K.filter(k=>B[k]>=1).length,alerts:al};
+}
+
+function judge(st,C,f){
+ const alt=JSON.parse(JSON.stringify(st)),g=alt.factors.find(x=>x.id===f.id);if(!g)return null;
+ const on=f.st==='on';g.st=on?'off':'on';const A2=compute(alt),W=on?C:A2,WO=on?A2:C;
+ const dD=W.d[f.dim].score-WO.d[f.dim].score,dO=W.overall-WO.overall;
+ const bl=X=>K.filter(k=>!X.d[k].empty&&X.d[k].score<60),bW=bl(W),bWO=bl(WO),nw=bW.filter(k=>!bWO.includes(k));
+ const pushes=nw.length>0||(W.overall<60&&WO.overall>=60),already=bWO.length>0||WO.overall<60,pass=!bW.length&&W.overall>=60;
+ const nm=a=>a.map(k=>DN[k]).join('、')||'总分';
+ let lv,t;
+ if(num(f.eff)>0){lv='st';t=on?'稳定器，保留它。':'稳定器，值得去做。'}
+ else if(pushes){lv='dg';t=on?`是它把系统拖出了安全区（${nm(nw)}因此低于 60），优先处理它。`:`先别：加上它，${nm(nw)}会掉到 60 以下。`}
+ else if(already){lv='dg';t=on?`系统现在不在安全区（${nm(bWO)}低于 60），它是负担之一：先考虑去掉。`:`系统现在不在安全区（${nm(bWO)}低于 60）：先把那里补回来，别再加任何不稳定的东西。`}
+ else if(f.need==='no'){lv='wt';t=on?'你不需要它的 benefit，却在为它付出稳定性：考虑去掉。':'稳定性过得去，但你不需要它的 benefit，不值得拿稳定去换。'}
+ else if(f.need==='maybe'){lv='wt';t='可有可无：等系统更稳、冗余更多的时候再说。'}
+ else{lv='ok';t=`可以做，但要在${DN[f.dim]}别处补回 ${Math.abs(dD)} 分，比如${FIX[f.dim]}。`}
+ return{lv,t,dD,dO,pass,on};
+}
+
+function runSim(st,C,dim,mag,step){
+ const b={};K.forEach(k=>b[k]=C.d[k].score);let s={...b};s[dim]=clamp(s[dim]-mag);const rounds=[{...s}];
+ const sup=(k,j)=>num(st.sup[k]?.[j])/3;
+ for(let r=0;r<4;r++){const nx={};for(const j of K){let drag=0,rec=0;for(const i of K){if(i===j||s[i]>=60)continue;const dep=(DEP[i]||{})[j]||0;if(!dep)continue;let buf=0;for(const k of K){if(k!==i&&k!==j)buf+=sup(k,j)*Math.max(0,s[k]-60)/40}drag+=dep*(60-s[i])*.45*(1-Math.min(.85,buf*.6))}for(const k of K){if(k!==j)rec+=sup(k,j)*Math.max(0,s[k]-60)/40}nx[j]=clamp(s[j]-drag+rec*5,0,Math.max(b[j],0))}s=nx;rounds.push({...s})}
+ return{dim,mag,b,rounds,step:step??4};
+}
+function simVerdict(r){const f=r.rounds[4],o=K.filter(k=>k!==r.dim),low=o.filter(k=>f[k]<40),mid=o.filter(k=>f[k]<60),rec=Math.round(f[r.dim]-r.rounds[0][r.dim]);
+ if(low.length)return{lv:'dg',t:'连锁崩塌',x:`冲击从${DN[r.dim]}扩散，${low.map(k=>DN[k]).join('、')}也掉进了不稳区。`};
+ if(mid.length)return{lv:'wt',t:'局部松动',x:`${mid.map(k=>DN[k]).join('、')}被拖到 60 以下，但没有崩。`};
+ return{lv:'st',t:'扛住了',x:rec>=1?`其他子系统都守在 60 以上，四轮内把${DN[r.dim]}拉回了 ${rec} 分。`:`其他子系统守住了，但没有余力把${DN[r.dim]}拉回来。`}}
+
+const LSK='life-stability-v1';
+let st=null;try{const s=localStorage.getItem(LSK);if(s)st=normalize(JSON.parse(s))}catch(e){}
+if(!st)st=example();
+let C=compute(st),tab='overview',sim=null,ref=null,writing=false,again=false,tSave=0,firstSnap=true,playT=0,undoFn=null,tToast=0;
+const getPath=(o,p)=>p.split('.').reduce((a,k)=>a?.[k],o);
+const setPath=(o,p,v)=>{const ks=p.split('.'),last=ks.pop();ks.reduce((a,k)=>a[k],o)[last]=v};
+
+function setSync(k){const M={local:['只存在这个浏览器',''],loading:['正在连接云端…',''],saving:['保存中…','on'],ok:['已同步 · 手机电脑通用','on'],slow:['云端暂时连不上，先存在本地','bad'],err:['云端保存失败，先存在本地','bad']};const[t,c]=M[k]||M.local;const el=$('#sync');el.className='sync '+c;el.lastElementChild.textContent=t;el.dataset.k=k}
+function saveLocal(){try{localStorage.setItem(LSK,JSON.stringify(st))}catch(e){}}
+function touch(keepEx){if(!keepEx)st.example=false;st.updated=Date.now();saveLocal();if(ref){clearTimeout(tSave);setSync('saving');tSave=setTimeout(flush,700)}}
+async function flush(retry){if(!ref)return;if(writing){again=true;return}writing=true;
+ try{await ref.set({s:JSON.stringify(st),t:st.updated});setSync('ok')}catch(e){if(e&&e.code==='unavailable'&&!retry){writing=false;setTimeout(()=>flush(true),1200+Math.random()*800);return}setSync('err')}
+ writing=false;if(again){again=false;flush()}}
+
+const map=$('#map');
+function drawMap(){
+ const W=map.clientWidth,H=map.clientHeight;if(!W||!H)return;
+ const sm=!!(sim&&tab==='stress'),sc={};K.forEach(k=>sc[k]=sm?Math.round(sim.rounds[sim.step][k]):C.d[k].score);
+ const R=Math.round(clamp(Math.min(W*.13,H*.17),34,62)),px=Math.max(R+18,W*.2),py=R+36;
+ const P={academic:[px,py],people:[W-px,py],money:[px,H-py],mind:[W-px,H-py]};
+ const av=(a,b)=>num(st.sup[a]?.[b])/3*clamp(sc[a]-40,0,50)/50;
+ let out='';
+ for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){const a=K[i],b=K[j],v=av(a,b)+av(b,a),[x1,y1]=P[a],[x2,y2]=P[b];out+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:var(--ink);stroke-opacity:${(.14+Math.min(1,v)*.5).toFixed(2)}" stroke-width="${(1.5+v*6).toFixed(1)}" stroke-linecap="round"${v<.05?' stroke-dasharray="2 7"':''}/>`}
+ const len=2*Math.PI*R;
+ for(const k of K){const[x,y]=P[k],s=sc[k],em=C.d[k].empty&&!sm,l=em?'ok':LV(s),up=y<H/2,B=C.B[k];
+  const sub=sm?(Math.round(sim.b[k])!==s?`原 ${Math.round(sim.b[k])} → ${s}`:`守住 ${s}`):(em?'未填 · 按 50 计':B>=1?'后援充足':B>=.5?'后援薄弱':'单点风险');
+  const sc2=!sm&&!em&&B<.5?'var(--dgt)':'var(--mute)';
+  out+=`<g data-go="${k}" style="cursor:pointer"><title>${DN[k]}：点这里修改</title><circle cx="${x}" cy="${y}" r="${R}" style="fill:var(--bg);stroke:var(--plane2)" stroke-width="9"/><circle cx="${x}" cy="${y}" r="${R}" fill="none" style="stroke:var(--f-${l})" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(len*s/100).toFixed(1)} ${len.toFixed(1)}" transform="rotate(-90 ${x} ${y})"/><text x="${x}" y="${(y-R*.2).toFixed(1)}" text-anchor="middle" class="nl">${DN[k]}</text><text x="${x}" y="${(y+R*.42).toFixed(1)}" text-anchor="middle" class="nv" style="fill:var(--ink);font-size:${Math.round(R*.52)}px">${em?'—':s}</text><text x="${x}" y="${up?y-R-15:y+R+25}" text-anchor="middle" class="nb" style="fill:${sc2}">${sub}</text></g>`}
+ map.innerHTML=out;
+ $('#cap').textContent=sm?`压力测试：${(SHOCKS.find(s=>s.dim===sim.dim&&s.mag===sim.mag)||{t:'自定义冲击'}).t}，第 ${sim.step} / 4 轮。圆环下面是原来的分数和现在的分数。`:'圆环是子系统的稳定度，连线越粗，两边越能互相接住。点圆环去修改。';
+}
+const roMap=new ResizeObserver(drawMap);roMap.observe(map);
+
+const bar=(t,x,w,l)=>`<div class="m"><div class="mh"><span>${esc(t)}</span><span>${esc(x)}</span></div><span class="tr">${w==null?'':`<i class="f-${l}" style="width:${Math.round(clamp(w))}%"></i>`}</span></div>`;
+const meter=p=>bar(p.t,p.x,p.v,p.v==null?'':LV(p.v));
+const alertLi=a=>`<li><i class="dot f-${a.lv}"></i><span><b>${DN[a.dim]}</b>　${esc(a.t)}</span></li>`;
+const badge=k=>{const D=C.d[k];return D.empty?'<span class="badge l-ok">未填</span>':`<span class="badge l-${LV(D.score)}">${D.score} ${LVT[LV(D.score)]}</span>`};
+
+function renderSum(){
+ const o=C.overall,l=LV(o),tp=C.alerts.slice(0,3);
+ $('#sum').innerHTML=`<div class="sumtop"><div><div class="big">${o}</div></div><div><span class="badge l-${l}">${LVT[l]}</span></div><p class="formula">四项平均 ${r1(C.mean)} × 55% ＋ 最弱一环 ${DN[C.weakK]} ${C.weak} × 30% ＋ 冗余 ${Math.round(C.red*100)}% × 15%</p></div>
+ <p class="red"><b>${C.covered} / 4</b> 个子系统出事时有别的能接住${C.single.length?`；${C.single.map(k=>DN[k]).join('、')}是单点`:''}。</p>
+ <ul class="alerts">${tp.length?tp.map(alertLi).join(''):'<li><i class="dot f-st"></i><span>目前没有警报。</span></li>'}</ul>
+ <div class="acts" style="margin-top:auto">${C.alerts.length>3?`<a class="more" href="#overview">全部 ${C.alerts.length} 条提醒</a>`:''}<button class="btn" type="button" data-act="log">记录今天的状态</button></div>`;
+}
+function renderNav(){$('#tabs').innerHTML=TABS.map(([k,t])=>`<a href="#${k}"${k===tab?' aria-current="page"':''}>${t}${k==='overview'||K.includes(k)?`<b id="chip-${k}"></b>`:''}</a>`).join('');updNav()}
+function updNav(){const set=(k,v,l)=>{const e=$('#chip-'+k);if(e){e.textContent=v;e.className='l-'+l}};set('overview',C.overall,LV(C.overall));K.forEach(k=>{const D=C.d[k];set(k,D.empty?'—':D.score,D.empty?'ok':LV(D.score))})}
+function renderBanner(){$('#banner').innerHTML=st.example?`<div class="band ex"><p>现在显示的是<b>示例数据</b>，让你先看清每一块怎么用。直接在上面改，它就变成你的；也可以清空从头填。</p><button class="btn" type="button" data-act="clear">清空，从零开始</button></div>`:''}
+
+const T={};
+T.overview={html:()=>`<div class="g2"><div class="card"><h2>现在要注意的</h2><ul class="alerts" id="ov-al"></ul></div><div class="card"><h2>谁能接住谁</h2><p class="hint">某个子系统出事时，其他子系统按「互补关系」和自己的余量能接住多少。1.0 以上算后援充足。</p><div id="ov-bk"></div></div></div><div class="g4" id="ov-d"></div>`,
+ upd(){$('#ov-al').innerHTML=C.alerts.length?C.alerts.map(alertLi).join(''):'<li><i class="dot f-st"></i><span>目前没有警报。系统处在有冗余的状态。</span></li>';
+  $('#ov-bk').innerHTML=K.map(k=>{const B=C.B[k],l=B>=1?'st':B>=.5?'wt':'dg';return bar(DN[k]+(C.src[k].length?'：'+C.src[k].map(([y,v])=>DN[y]+' '+r1(v)).join(' · '):''),`${r1(B)} ${B>=1?'充足':B>=.5?'薄弱':'单点'}`,Math.min(1.5,B)/1.5*100,l)}).join('');
+  $('#ov-d').innerHTML=K.map(k=>{const D=C.d[k];return`<div class="card" style="background:var(--bg);border:1px solid var(--line)"><div class="dh"><h3>${DN[k]}</h3>${badge(k)}</div>${D.parts.map(meter).join('')}<p class="adj">${D.nf?`因素调整 ${sg(D.adj)}（${D.nf} 条在生效）`:'没有生效的因素'}</p><a class="go" href="#${k}">去修改 →</a></div>`}).join('')}};
+
+T.academic={html:()=>{const A=st.academic;return`<div class="g2"><div class="card"><h2>GPA</h2><label class="f"><span>累计 GPA</span><input id="gpa" type="number" inputmode="decimal" step="0.01" min="0" max="4.3" data-k="academic.gpa" value="${esc(A.gpa)}" placeholder="比如 3.65"></label><div id="gband"></div></div><div class="card"><h2>学业稳定度</h2><div id="ac-an"></div></div></div>
+ <div class="card"><h2>这学期的课</h2><p class="hint">成绩线：A- 及以上理想，B+ 是底线，B 警戒，B- 及以下不稳。难度点 = 难度 × 学分 ÷ 4；一门难课进来，就要有别的课变轻松。</p>
+ <div class="row crow rh"><span>课程</span><span>学分</span><span>难度</span><span>预期成绩</span><span></span><span></span></div>
+ ${A.courses.map(c=>`<div class="row crow"><input aria-label="课程名" placeholder="课程名" data-l="academic.courses" data-id="${esc(c.id)}" data-f="name" value="${esc(c.name)}"><input aria-label="学分" type="number" inputmode="decimal" min="0" max="8" step="0.5" data-l="academic.courses" data-id="${esc(c.id)}" data-f="cr" value="${esc(c.cr)}"><select aria-label="难度" data-n data-l="academic.courses" data-id="${esc(c.id)}" data-f="diff">${opts([1,2,3,4,5].map(i=>[i,DIFF[i]]),c.diff)}</select><select aria-label="预期成绩" data-l="academic.courses" data-id="${esc(c.id)}" data-f="g">${opts(GRADES.map(g=>[g,g==='—'?'未知':g]),c.g)}</select><span class="badge" data-cb="${esc(c.id)}"></span><button class="x" type="button" aria-label="删除这门课" data-act="del" data-l="academic.courses" data-id="${esc(c.id)}">×</button></div>`).join('')||'<p class="hint">还没有课。</p>'}
+ <div class="acts"><button class="btn ghost" type="button" data-act="add-course">＋ 加一门课</button></div><div id="ac-load" style="margin-top:16px"></div></div>`},
+ upd(){const S=st.set,D=C.d.academic,g=parseFloat(st.academic.gpa),lo=2.7,hi=4,P=v=>clamp((v-lo)/(hi-lo)*100);
+  const seg=[[lo,num(S.gpaWatch),'dg','不稳'],[num(S.gpaWatch),num(S.gpaOk),'wt','警戒'],[num(S.gpaOk),num(S.gpaStable),'ok','可接受'],[num(S.gpaStable),hi,'st','稳定']];
+  $('#gband').innerHTML=`<div class="gb">${seg.map(([a,b,l,t])=>`<span class="l-${l}" style="width:${Math.max(0,P(b)-P(a))}%">${P(b)-P(a)>9?t:''}</span>`).join('')}${isFinite(g)&&g>0?`<i class="mk" style="left:${P(g)}%"></i>`:''}</div><div class="gl">${[num(S.gpaWatch),num(S.gpaOk),num(S.gpaStable)].map(v=>`<s style="left:${P(v)}%">${v}</s>`).join('')}</div><p class="hint" style="margin-top:6px">分界线在「设置」里改。</p>`;
+  $('#ac-an').innerHTML=`<div class="dh"><span class="hint" style="margin:0">GPA 40% · 成绩 35% · 难度 25%</span>${badge('academic')}</div>${D.parts.map(meter).join('')}<p class="adj">${D.nf?`因素调整 ${sg(D.adj)}`:''}</p>`;
+  for(const c of st.academic.courses){const e=document.querySelector(`[data-cb="${CSS.escape(c.id)}"]`);if(e){const l=glv(c.g);e.className='badge '+(l?'l-'+l:'l-ok');e.textContent=l?GLT[l]:'—'}}
+  const r=D.dp/Math.max(1,num(S.budget));$('#ac-load').innerHTML=st.academic.courses.length?meter({t:`难度预算${D.hard>1?`（${D.hard} 门很难的课，额外扣分）`:''}`,v:D.parts[2].v,x:`${r1(D.dp)} / ${S.budget} 难度点 · ${Math.round(r*100)}%`}):''}};
+
+T.money={html:()=>{const M=st.money,f=(k,t,ph,st2)=>`<label class="f"><span>${t}</span><input type="number" inputmode="decimal" min="0" step="${st2||50}" data-k="money.${k}" value="${esc(M[k])}" placeholder="${ph}"></label>`;
+ return`<div class="g2"><div class="card"><h2>钱的现状</h2><div class="fields">${f('cash','可动用的现金和存款（$）','比如 4200')}${f('spend','每月必要支出（$）','房租、吃饭、交通')}${f('income','每月收入，含家里给的（$）','比如 900')}${f('debt','欠款：信用卡余额、借款（$）','没有就填 0')}${f('cards','开着的信用卡和信用额度（张）','0',1)}</div></div>
+ <div class="card"><h2>能撑多久</h2><div id="mo-rw"></div><div id="mo-an"></div></div></div>`},
+ upd(){const D=C.d.money,S=st.set,sp=num(st.money.spend),mx=Math.max(12,Math.ceil(D.runway)),P=v=>clamp(v/mx*100);
+  $('#mo-rw').innerHTML=sp?`<div class="rw"><span class="rwn">${r1(D.runway)}</span> 个月</div><div class="rwt"><i class="f-${LV(D.parts[0].v)}" style="width:${P(D.runway)}%"></i><s style="left:${P(num(S.runwayOk))}%"><b>底线 ${S.runwayOk}</b></s><s style="left:${P(num(S.runwayStable))}%"><b>安全 ${S.runwayStable}</b></s></div><p class="hint">如果明天起一分钱收入都没有，存款能撑这么久。</p>`:'<p class="hint">填上每月必要支出，就能算出存款能撑几个月。</p>';
+  $('#mo-an').innerHTML=`<div class="dh"><span class="hint" style="margin:0">存款 45% · 欠款 25% · 收支 15% · 信用卡 15%</span>${badge('money')}</div>${D.parts.map(meter).join('')}<p class="adj">信用卡这种「有好处也有风险」的东西，去「因素」里登记，问自己需不需要它的 benefit。</p>`}};
+
+T.people={html:()=>`<div class="card"><h2>朋友是怎么分布的</h2><p class="hint">亲近度 3 以上算「有分量」。同一个圈子出事会一次失去很多人，所以要分散在不同的圈子里，每个圈子都可以很深。</p><div class="circs" id="pe-c"></div><div id="pe-an"></div></div>
+ <div class="card"><h2>人</h2><p class="hint">写昵称或缩写就行，只有你自己看得到。</p>
+ <div class="row prow rh"><span>昵称</span><span>圈子</span><span>亲近度</span><span></span></div>
+ ${st.people.map(p=>`<div class="row prow"><input aria-label="昵称" placeholder="昵称" data-l="people" data-id="${esc(p.id)}" data-f="name" value="${esc(p.name)}"><select aria-label="圈子" data-l="people" data-id="${esc(p.id)}" data-f="circle">${opts(CIRC.map(c=>[c,c]),p.circle)}</select><select aria-label="亲近度" data-n data-l="people" data-id="${esc(p.id)}" data-f="close">${opts([1,2,3,4,5].map(i=>[i,CLOSE[i]]),p.close)}</select><button class="x" type="button" aria-label="删除" data-act="del" data-l="people" data-id="${esc(p.id)}">×</button></div>`).join('')||'<p class="hint">还没有人。</p>'}
+ <div class="acts"><button class="btn ghost" type="button" data-act="add-person">＋ 加一个人</button></div></div>`,
+ upd(){const D=C.d.people,show=CIRC.filter(c=>FRIEND.includes(c)||st.people.some(p=>p.circle===c));
+  $('#pe-c').innerHTML=show.map(c=>{const ps=st.people.filter(p=>p.circle===c).sort((a,b)=>num(b.close)-num(a.close)),n=ps.filter(p=>num(p.close)>=3).length;return`<div class="cc${ps.length?'':' empty'}"><h3>${c}<span>${n?n+' 位':ps.length?'不够近':'空'}</span></h3><div class="pp">${ps.map(p=>`<i class="c${num(p.close)}">${esc(p.name||'?')}</i>`).join('')}</div></div>`}).join('');
+  $('#pe-an').innerHTML=`<div class="dh"><span class="hint" style="margin:0">圈子多样 40% · 能求助 35% · 不集中 25%</span>${badge('people')}</div>${D.parts.map(meter).join('')}<p class="adj">黑底名字 = 出事能找的人（4 以上），灰底 = 朋友（3），浅色 = 还不够近。</p>`}};
+
+T.mind={html:()=>`<div class="g2"><div class="card"><h2>这一周的身心</h2><p class="hint">按这一周的整体感觉打分，1 很差，10 很好。第一感觉就行，不用精确。</p>${MINDF.map(([k,t])=>`<label class="sl"><span>${t}</span><input type="range" min="1" max="10" step="1" id="mi-${k}" data-k="mind.${k}" value="${esc(st.mind[k])}"><output id="mo-${k}">${esc(st.mind[k])}</output></label>`).join('')}</div><div class="card"><h2>身心稳定度</h2><div id="mi-an"></div></div></div>`,
+ upd(){const D=C.d.mind;$('#mi-an').innerHTML=`<div class="dh"><span class="hint" style="margin:0">四项平均 × 10</span>${badge('mind')}</div>${D.parts.map(meter).join('')}<p class="adj">${D.nf?`因素调整 ${sg(D.adj)}。`:''}身心是其他子系统的发动机。它低的时候，先别做会增加不稳定的决定：开卡、加难课、搬家、换方向。</p>`}};
+
+T.factors={html:()=>`<div class="card"><h2>先问稳定，再问 benefit</h2><div class="rule"><div><b>① 稳定性</b>加上它，各个子系统还在 60 以上吗？过不了这关，benefit 再大也先放下。</div><div><b>② benefit</b>它到底给你什么？写具体。</div><div><b>③ 需要吗</b>这个 benefit 你现在需要吗？不需要的，再小的不稳定也不值得。</div></div></div>
+ <div class="acts" style="margin:0"><button class="btn" type="button" data-act="add-factor">＋ 登记一个因素</button><span class="hint">「正在考虑」的不计入分数，只用来试算；「已在生活中」的计入。</span></div>
+ <div class="facs">${st.factors.map(f=>`<div class="fac${f.st==='off'?' off':''}" data-fac="${esc(f.id)}"><div class="fr1"><input class="fname" aria-label="因素名称" placeholder="比如：再开一张信用卡" data-l="factors" data-id="${esc(f.id)}" data-f="name" value="${esc(f.name)}"><select aria-label="状态" data-l="factors" data-id="${esc(f.id)}" data-f="st">${opts(Object.entries(FST),f.st)}</select><button class="x" type="button" aria-label="删除" data-act="del" data-l="factors" data-id="${esc(f.id)}">×</button></div>
+ <div class="fr2"><label class="f"><span>影响</span><select data-l="factors" data-id="${esc(f.id)}" data-f="dim">${opts(K.map(k=>[k,DN[k]]),f.dim)}</select></label><label class="f"><span>程度</span><select data-n data-l="factors" data-id="${esc(f.id)}" data-f="eff">${opts(EFF,f.eff)}</select></label><label class="f"><span>需要它的 benefit 吗</span><select data-l="factors" data-id="${esc(f.id)}" data-f="need">${opts(Object.entries(NEED),f.need)}</select></label></div>
+ <label class="f"><span>它带来的 benefit</span><input data-l="factors" data-id="${esc(f.id)}" data-f="ben" value="${esc(f.ben)}" placeholder="比如：返现、学到很多"></label><div data-vd="${esc(f.id)}"></div></div>`).join('')||'<p class="hint">还没有登记任何因素。</p>'}</div>`,
+ upd(){for(const f of st.factors){const e=document.querySelector(`[data-vd="${CSS.escape(f.id)}"]`),box=document.querySelector(`[data-fac="${CSS.escape(f.id)}"]`);if(box)box.classList.toggle('off',f.st==='off');if(!e)continue;const j=judge(st,C,f);if(!j)continue;
+  e.innerHTML=`<ol class="steps"><li><b>① 稳定性</b><span>${j.on?'有它':'加上它'}：${DN[f.dim]} ${sg(j.dD)}，总分 ${sg(j.dO)}${num(f.eff)>0?'':j.pass?'，仍在安全区':'，掉出安全区'}</span></li><li><b>② benefit</b><span>${esc(f.ben)||'还没写'}</span></li><li><b>③ 需要吗</b><span>${NEED[f.need]||'—'}</span></li></ol><p class="vt l-${j.lv}">${esc(j.t)}</p>`}}};
+
+function simShell(){return`<h2>结果</h2><div class="ctl"><button class="btn ghost" type="button" data-act="play">重放</button><input type="range" id="step" min="0" max="4" step="1" value="${sim.step}" aria-label="第几轮"><span id="stepn" class="sv"></span></div><div id="st-rows"></div><p id="st-vd" style="margin-top:12px"></p>`}
+function updSim(){if(!sim||!$('#st-rows'))return;const r=sim.rounds[sim.step];
+ $('#st-rows').innerHTML=K.map(k=>{const v=r[k],b=sim.b[k];return`<div class="srow"><b>${DN[k]}</b><span class="st"><u style="left:40%"></u><u style="left:60%"></u><i class="f-${LV(v)}" style="width:${v}%"></i><s style="left:${b}%" title="原来"></s></span><span class="sv">${Math.round(b)} → <b>${Math.round(v)}</b></span></div>`}).join('');
+ $('#stepn').textContent=sim.step?`第 ${sim.step} 轮`:'冲击瞬间';$('#step').value=sim.step;
+ const v=simVerdict(sim);$('#st-vd').innerHTML=sim.step===4?`<span class="badge l-${v.lv}">${v.t}</span>　${esc(v.x)}`:'<span class="hint">冲击正在扩散…</span>'}
+function play(){clearInterval(playT);if(!sim)return;if(matchMedia('(prefers-reduced-motion: reduce)').matches){sim.step=4;updSim();drawMap();return}sim.step=0;updSim();drawMap();playT=setInterval(()=>{if(!sim||sim.step>=4){clearInterval(playT);return}sim.step++;updSim();drawMap()},750)}
+function startSim(dim,mag){sim=runSim(st,C,dim,mag,0);$('#st-res').innerHTML=simShell();play();$('#st-res').scrollIntoView({block:'nearest',behavior:'smooth'})}
+T.stress={html:()=>`<div class="card"><h2>来一次意外</h2><p class="hint">意外躲不开。选一种，看看系统四轮之后的样子，上面的系统图会跟着变。</p><div class="presets">${SHOCKS.map((s,i)=>`<button class="pre" type="button" data-act="shock" data-i="${i}"><b>${s.t}</b><span>${s.x}</span></button>`).join('')}</div>
+ <div class="cs"><select id="cs-dim" aria-label="冲击哪个子系统">${opts(K.map(k=>[k,DN[k]]),'academic')}</select><input type="range" id="cs-mag" min="10" max="60" step="5" value="30" aria-label="冲击大小"><output id="cs-mo" class="sv">−30</output><button class="btn ghost" type="button" data-act="custom">自定义冲击</button></div></div>
+ <div class="card" id="st-res">${sim?simShell():'<h2>结果</h2><p class="hint">还没有测试。选上面任何一种意外。</p>'}</div>
+ <div class="card"><h2>四种意外各来一次</h2><div class="scroll"><table class="stack" id="st-all"></table></div></div>
+ <div class="card"><h2>互补关系</h2><p class="hint">左边的子系统出事时，上面的子系统能帮多少：0 帮不上，3 很能帮。比如人际 → 金钱 是「能不能找朋友借钱」，金钱 → 身心 是「能不能花钱让自己缓过来」。按你的真实情况改。</p><div class="scroll"><table class="mx"><thead><tr><th>出事的 ↓　来帮的 →</th>${K.map(k=>`<th>${DN[k]}</th>`).join('')}</tr></thead><tbody>${K.map(x=>`<tr><td><b>${DN[x]}</b></td>${K.map(y=>y===x?'<td>—</td>':`<td><select aria-label="${DN[y]}帮${DN[x]}" data-n data-sup="${y}.${x}">${opts([0,1,2,3].map(i=>[i,i]),st.sup[y][x])}</select></td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
+ <details><summary>模型怎么算的</summary><p>每一轮：低于 60 的子系统会拖累依赖它的子系统，拖累的强度是固定的依赖关系（比如身心掉下去会拖学业 0.6、人际 0.4、金钱 0.35；学业掉下去会拖身心 0.5）。同时，高于 60 的子系统按上面的互补关系，先挡掉一部分拖累，再把受伤的子系统往回拉一点，但不会超过原来的分数。</p><p>一共算四轮。结果是一个粗略的直觉工具，用来比较「哪种意外最危险」「补哪一块最划算」，不是精确预测。</p></details>`,
+ upd(){$('#st-all').innerHTML=`<thead><tr><th>意外</th><th>结果</th><th>其他子系统最低</th></tr></thead><tbody>${SHOCKS.map(s=>{const r=runSim(st,C,s.dim,s.mag),v=simVerdict(r),o=K.filter(k=>k!==s.dim),lo=o.reduce((a,k)=>r.rounds[4][k]<r.rounds[4][a]?k:a,o[0]);return`<tr><td data-l="意外">${s.t}（${s.x}）</td><td data-l="结果"><span class="badge l-${v.lv}">${v.t}</span></td><td data-l="其他最低">${DN[lo]} ${Math.round(r.rounds[4][lo])}</td></tr>`}).join('')}</tbody>`;
+  if(sim){sim=runSim(st,C,sim.dim,sim.mag,sim.step);updSim();drawMap()}}};
+
+const roLog=new ResizeObserver(()=>drawLog());
+function drawLog(){const L=st.log;for(const el of document.querySelectorAll('.spark')){const svg=el.firstElementChild,W=el.clientWidth,H=el.clientHeight,k=el.dataset.k;if(!W)continue;const n=L.length,x=i=>n<2?W/2:6+i*(W-12)/(n-1),y=v=>H-4-clamp(v)/100*(H-8);
+ svg.innerHTML=`<line x1="0" x2="${W}" y1="${y(60)}" y2="${y(60)}" style="stroke:var(--line)" stroke-dasharray="3 4"/>${n>1?`<polyline fill="none" style="stroke:var(--ink)" stroke-width="${k==='o'?2.5:1.5}" stroke-linejoin="round" points="${L.map((e,i)=>x(i).toFixed(1)+','+y(num(e.s[k])).toFixed(1)).join(' ')}"/>`:''}${L.map((e,i)=>`<circle cx="${x(i).toFixed(1)}" cy="${y(num(e.s[k])).toFixed(1)}" r="${i===n-1?4.5:3}" style="fill:var(--f-${LV(num(e.s[k]))});stroke:var(--plane)" stroke-width="1.5"><title>${esc(e.d)}：${num(e.s[k])}</title></circle>`).join('')}`}}
+T.log={html:()=>`<div class="card"><h2>记录今天的状态</h2><p class="hint">每次记录都保存当下五个分数。一周记一次就够；同一天记多次只留最后一次。</p><div class="logbar"><input id="lognote" placeholder="今天一句话，可以不写" maxlength="140"><button class="btn" type="button" data-act="log">记录今天</button></div><div id="lg-w" style="margin-top:12px"></div></div>
+ <div class="card"><h2>走势</h2><div id="lg-c"></div></div><div class="card"><h2>全部记录</h2><div class="scroll"><table class="stack" id="lg-t"></table></div></div>`,
+ upd(){const L=st.log,w=[];
+  if(L.length>=3){const[a,b,c]=L.slice(-3);for(const k of K){const v=[a,b,c].map(e=>num(e.s[k]));if(v[0]>v[1]&&v[1]>v[2]&&v[0]-v[2]>=8)w.push(['wt',`${DN[k]}连续两次下降（共 −${v[0]-v[2]}）。崩塌往往从一个子系统开始，趁现在先补它。`])}}
+  if(L.length>=2){const[a,b]=L.slice(-2);for(const k of K)if(num(a.s[k])>=60&&num(b.s[k])<60)w.push(['dg',`${DN[k]}刚掉出安全区（${num(a.s[k])} → ${num(b.s[k])}）。`])}
+  $('#lg-w').innerHTML=w.length?`<ul class="alerts">${w.map(([l,t])=>`<li><i class="dot f-${l}"></i><span>${esc(t)}</span></li>`).join('')}</ul>`:L.length>=3?'<p class="hint" style="margin:0">最近没有连续下滑。</p>':'';
+  $('#lg-c').innerHTML=L.length?[['o','总分'],...K.map(k=>[k,DN[k]])].map(([k,t])=>{const v=num(L[L.length-1].s[k]);return`<div class="lr"><span>${t}</span><div class="spark" data-k="${k}"><svg></svg></div><b class="l-${LV(v)}">${v}</b></div>`}).join('')+`<p class="hint" style="margin:8px 0 0">虚线是 60 分安全线。${L.length<2?'记两次以上才会连成线。':`${esc(L[0].d)} 到 ${esc(L[L.length-1].d)}，共 ${L.length} 次。`}</p>`:'<p class="hint">还没有记录。点「记录今天」开始。</p>';
+  roLog.disconnect();const c=$('#lg-c');if(c)roLog.observe(c);drawLog();
+  $('#lg-t').innerHTML=L.length?`<thead><tr><th>日期</th><th class="n">总</th>${K.map(k=>`<th class="n">${DN[k]}</th>`).join('')}<th>备注</th><th></th></tr></thead><tbody>${L.slice().reverse().map(e=>`<tr><td data-l="日期">${esc(e.d)}</td><td class="n" data-l="总分"><b>${num(e.s.o)}</b></td>${K.map(k=>`<td class="n" data-l="${DN[k]}">${num(e.s[k])}</td>`).join('')}<td data-l="备注">${esc(e.note)}</td><td><button class="x" type="button" aria-label="删除这条记录" data-act="del-log" data-d="${esc(e.d)}">×</button></td></tr>`).join('')}</tbody>`:''}};
+
+T.setup={html:()=>{const S=st.set,f=(k,t,s)=>`<label class="f"><span>${t}</span><input type="number" inputmode="decimal" step="${s}" data-k="set.${k}" value="${esc(S[k])}"></label>`;
+ return`<div class="g2"><div class="card"><h2>你的标准</h2><p class="hint">这些线是你自己定的：多少算稳，多少开始不稳。</p><div class="fields">${f('gpaStable','GPA 稳定线',.05)}${f('gpaOk','GPA 可接受线',.05)}${f('gpaWatch','GPA 警戒线',.05)}${f('budget','每学期难度点预算',1)}${f('runwayStable','存款安全线（月）',1)}${f('runwayOk','存款底线（月）',1)}${f('circles','亲近朋友覆盖几类圈子',1)}</div></div>
+ <div class="card"><h2>数据</h2><p>${ref?'数据存在你 Claude 账号下这个页面的私人空间里，手机和电脑打开同一个链接会自动同步。就算把页面分享给别人，他们也只会看到自己的空白版本。':'现在数据只存在这个浏览器里。在 Claude 里打开这个页面并登录，就能在手机和电脑之间同步。'}</p>
+ <div class="acts"><button class="btn ghost" type="button" data-act="copy">复制全部数据</button><button class="btn ghost" type="button" data-act="example">换回示例数据</button><button class="btn ghost" type="button" data-act="wipe">清空全部</button></div>
+ <label class="f" style="margin-top:14px"><span>导入：把之前复制的数据粘贴到这里</span><textarea id="imp" spellcheck="false"></textarea></label><div class="acts"><button class="btn" type="button" data-act="import">导入</button><span class="hint" id="imp-msg"></span></div></div></div>`}};
+
+function render(){if(!T[tab])tab='overview';C=compute(st);renderBanner();renderNav();$('#panel').innerHTML=T[tab].html();T[tab].upd?.();renderSum();drawMap()}
+function refresh(){C=compute(st);renderBanner();updNav();renderSum();T[tab].upd?.();drawMap()}
+function toast(msg,fn){clearTimeout(tToast);undoFn=fn||null;$('#tmsg').textContent=msg;$('#tundo').hidden=!fn;$('#toast').hidden=false;tToast=setTimeout(()=>{$('#toast').hidden=true;undoFn=null},6000)}
+$('#tundo').addEventListener('click',()=>{const f=undoFn;$('#toast').hidden=true;undoFn=null;if(f)f()});
+function del(list,id){const arr=getPath(st,list),i=arr.findIndex(x=>x.id===id);if(i<0)return;const it=arr.splice(i,1)[0];touch();render();toast('已删除',()=>{const a=getPath(st,list);a.splice(Math.min(i,a.length),0,it);touch();render()})}
+function logToday(note){const s={o:C.overall};K.forEach(k=>s[k]=C.d[k].score);const d=today(),i=st.log.findIndex(e=>e.d===d),e={d,s,note:note||(i>=0?st.log[i].note:'')};if(i>=0)st.log[i]=e;else st.log.push(e);st.log.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);touch();toast(`已记录 ${d}：总分 ${s.o}`);if(tab==='log')render();else refresh()}
+function focusLast(sel){const a=document.querySelectorAll(sel);if(a.length)a[a.length-1].focus()}
+
+document.addEventListener('click',e=>{
+ const g=e.target.closest('#map [data-go]');if(g){location.hash=g.dataset.go;return}
+ const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+ if(a==='log'){const n=$('#lognote');logToday(n?n.value.trim():'');if(n)n.value=''}
+ else if(a==='add-course'){st.academic.courses.push({id:nid(),name:'',cr:4,diff:3,g:'—'});touch();render();focusLast('.crow input[data-f=name]')}
+ else if(a==='add-person'){st.people.push({id:nid(),name:'',circle:'社团',close:3});touch();render();focusLast('.prow input')}
+ else if(a==='add-factor'){st.factors.unshift({id:nid(),dim:'money',name:'',eff:-1,ben:'',need:'maybe',st:'prop'});touch();render();const i=document.querySelector('.fname');if(i)i.focus()}
+ else if(a==='del')del(b.dataset.l,b.dataset.id);
+ else if(a==='del-log'){const i=st.log.findIndex(x=>x.d===b.dataset.d);if(i<0)return;const it=st.log.splice(i,1)[0];touch();render();toast('已删除这条记录',()=>{st.log.splice(i,0,it);touch();render()})}
+ else if(a==='shock'){const s=SHOCKS[+b.dataset.i];startSim(s.dim,s.mag)}
+ else if(a==='custom')startSim($('#cs-dim').value,num($('#cs-mag').value));
+ else if(a==='play')play();
+ else if(a==='clear'){const old=st;st=blank();touch();render();toast('已清空示例',()=>{st=old;touch(true);render()})}
+ else if(a==='example'){const old=st;st=example();touch(true);sim=null;render();toast('已换回示例数据',()=>{st=old;touch();render()})}
+ else if(a==='wipe'){if(b.dataset.armed){const old=st;st=blank();touch();sim=null;render();toast('已清空全部',()=>{st=old;touch();render()})}else{b.dataset.armed='1';b.textContent='再点一次确认清空';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='清空全部'}},4000)}}
+ else if(a==='copy'){const t=JSON.stringify(st);const done=()=>toast('已复制，存到备忘录里就是一份备份'),fail=()=>{const i=$('#imp');i.value=t;i.select();toast('浏览器不让直接复制：已放进下面的框里，手动复制')};try{navigator.clipboard.writeText(t).then(done,fail)}catch(err){fail()}}
+ else if(a==='import'){const m=$('#imp-msg');try{const o=JSON.parse($('#imp').value);if(!o||typeof o!=='object'||!o.academic)throw 0;const old=st;st=normalize(o);touch();render();toast('已导入',()=>{st=old;touch();render()})}catch(err){m.textContent='读不懂这段内容，确认是从「复制全部数据」来的。'}}
+});
+document.addEventListener('input',e=>{
+ const el=e.target;
+ if(el.id==='step'&&sim){clearInterval(playT);sim.step=+el.value;updSim();drawMap();return}
+ if(el.id==='cs-mag'){$('#cs-mo').textContent='−'+el.value;return}
+ if(el.id==='imp'||el.id==='lognote'||el.id==='cs-dim')return;
+ const isN=el.type==='number'||el.type==='range'||el.dataset.n!==undefined;
+ const v=isN?(el.value===''?'':parseFloat(el.value)):el.value;
+ if(el.dataset.k){setPath(st,el.dataset.k,v);if(el.type==='range'){const o=$('#mo-'+el.dataset.k.split('.')[1]);if(o)o.textContent=el.value}}
+ else if(el.dataset.l){const it=getPath(st,el.dataset.l)?.find(x=>x.id===el.dataset.id);if(!it)return;it[el.dataset.f]=v}
+ else if(el.dataset.sup){const[y,x]=el.dataset.sup.split('.');st.sup[y][x]=v}
+ else return;
+ touch();refresh();
+});
+function route(){const h=location.hash.slice(1),nt=T[h]?h:'overview',ch=nt!==tab;tab=nt;clearInterval(playT);if(tab!=='stress'&&sim)sim.step=4;render();if(ch){const nh=$('#tabs').offsetHeight,top=$('#panel').getBoundingClientRect().top;if(top<nh||top>innerHeight*.75)window.scrollTo({top:scrollY+top-nh,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}}
+window.addEventListener('hashchange',route);
+tab=T[location.hash.slice(1)]?location.hash.slice(1):'overview';
+render();
+setSync('local');
+
+(async()=>{
+ const cl=window.claude;if(!cl||typeof cl.use!=='function')return;
+ try{
+  const[db,user]=await Promise.all([cl.use('db'),cl.use('user')]);
+  const id=db&&user?await user.id():null;if(!id)return;
+  ref=db.doc('data/users/'+id+'/state');setSync('loading');
+  const timer=setTimeout(()=>{if($('#sync').dataset.k==='loading')setSync('slow')},10000);
+  ref.onSnapshot(snap=>{
+   if(!snap.metadata.fromCache)clearTimeout(timer);
+   const b=snap.exists?snap.data():null,rt=b?num(b.t):0;
+   if(b&&typeof b.s==='string'&&rt>(st.updated||0)){try{st=normalize(JSON.parse(b.s));saveLocal();render()}catch(err){}}
+   if(snap.metadata.fromCache)return;
+   if(firstSnap){firstSnap=false;if((st.updated||0)>rt&&!st.example)flush();else setSync('ok');if(tab==='setup')render()}
+   else if(!writing&&$('#sync').dataset.k!=='saving')setSync('ok');
+  },err=>{clearTimeout(timer);ref=null;setSync('err')});
+ }catch(err){ref=null;setSync('local')}
+})();
+}
+</script>
+</body>
+</html>
