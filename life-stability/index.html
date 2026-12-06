@@ -202,9 +202,9 @@ const K=['academic','money','people','mind'];
 const DN={academic:'学业',money:'金钱',people:'人际',mind:'身心'};
 const TABS=[['overview','总览'],['academic','学业'],['money','金钱'],['people','人际'],['mind','身心'],['factors','因素'],['stress','压力测试'],['log','记录'],['setup','设置']];
 const GRADES=['—','A+','A','A-','B+','B','B-','C+','C','C-','D','F'];
-const GS={'A+':100,A:100,'A-':90,'B+':75,B:52,'B-':32,'C+':20,C:12,'C-':6,D:0,F:0};
-const glv=g=>!(g in GS)?'':GS[g]>=90?'st':GS[g]>=75?'ok':GS[g]>=50?'wt':'dg';
-const GLT={st:'理想',ok:'底线',wt:'警戒',dg:'不稳'};
+const GS={'A+':100,A:100,'A-':92,'B+':80,B:62,'B-':35,'C+':22,C:12,'C-':6,D:0,F:0};
+const glv=g=>!(g in GS)?'':GS[g]>=90?'st':GS[g]>=75?'ok':GS[g]>=60?'wt':'dg';
+const GLT={st:'理想',ok:'可以',wt:'底线',dg:'不稳'};
 const CIRC=['社团','课友','兴趣爱好','求职','Research','伴侣','家人','老朋友','其他'];
 const FRIEND=['社团','课友','兴趣爱好','求职','Research'];
 const CLOSE=['','1 认识','2 普通','3 朋友','4 能求助','5 最亲近'];
@@ -257,7 +257,7 @@ function compute(st){
  let loadS=null;if(A.courses.length){loadS=pw(dp/bud,[[.85,100],[1,85],[1.2,55],[1.5,20],[1.8,0]]);if(hard>1)loadS=Math.max(0,loadS-20*(hard-1))}
  d.academic={base:wavg([[gpaS,.4],[gradeS,.35],[loadS,.25]]),dp,hard,parts:[{t:'GPA',v:gpaS,x:hasG?gpa.toFixed(2):'未填'},{t:'本学期成绩',v:gradeS,x:crT?cs.length+' 门已估':'未填'},{t:'难度负荷',v:loadS,x:A.courses.length?r1(dp)+' / '+bud+' 难度点':'没有课'}]};
  if(hasG&&gpa<num(S.gpaWatch))add('dg','academic',`GPA ${gpa.toFixed(2)} 低于警戒线 ${S.gpaWatch}`);else if(hasG&&gpa<num(S.gpaOk))add('wt','academic',`GPA ${gpa.toFixed(2)} 低于你能接受的 ${S.gpaOk}`);
- for(const c of A.courses){const l=glv(c.g),n=c.name||'未命名的课';if(l==='dg')add('dg','academic',`「${n}」预期 ${c.g}，在不稳区`);else if(l==='wt')add('wt','academic',`「${n}」预期 ${c.g}，离 B+ 底线差一档`)}
+ for(const c of A.courses){const l=glv(c.g),n=c.name||'未命名的课';if(l==='dg')add('dg','academic',`「${n}」预期 ${c.g}，在不稳区`);else if(l==='wt')add('tip','academic',`「${n}」预期 ${c.g}，正好在底线上，没有余量`)}
  if(A.courses.length&&dp>bud)add(dp>bud*1.2?'dg':'wt','academic',`难度点 ${r1(dp)} 超过预算 ${bud}：换掉一门难课，或者让别的课更轻松`);
  if(hard>1)add('wt','academic',`同时上 ${hard} 门「很难」的课`);
  const cash=num(M.cash),spend=num(M.spend),inc=num(M.income),debt=num(M.debt),cards=num(M.cards),sp=Math.max(1,spend);
@@ -376,7 +376,7 @@ T.overview={html:()=>`<div class="g2"><div class="card"><h2>现在要注意的</
   $('#ov-d').innerHTML=K.map(k=>{const D=C.d[k];return`<div class="card" style="background:var(--bg);border:1px solid var(--line)"><div class="dh"><h3>${DN[k]}</h3>${badge(k)}</div>${D.parts.map(meter).join('')}<p class="adj">${D.nf?`因素调整 ${sg(D.adj)}（${D.nf} 条在生效）`:'没有生效的因素'}</p><a class="go" href="#${k}">去修改 →</a></div>`}).join('')}};
 
 T.academic={html:()=>{const A=st.academic;return`<div class="g2"><div class="card"><h2>GPA</h2><label class="f"><span>累计 GPA</span><input id="gpa" type="number" inputmode="decimal" step="0.01" min="0" max="4.3" data-k="academic.gpa" value="${esc(A.gpa)}" placeholder="比如 3.65"></label><div id="gband"></div></div><div class="card"><h2>学业稳定度</h2><div id="ac-an"></div></div></div>
- <div class="card"><h2>这学期的课</h2><p class="hint">成绩线：A- 及以上理想，B+ 是底线，B 警戒，B- 及以下不稳。难度点 = 难度 × 学分 ÷ 4；一门难课进来，就要有别的课变轻松。</p>
+ <div class="card"><h2>这学期的课</h2><p class="hint">成绩线：A- 及以上理想，B+ 可以，B 是底线，B- 及以下不稳。难度点 = 难度 × 学分 ÷ 4；一门难课进来，就要有别的课变轻松。</p>
  <div class="row crow rh"><span>课程</span><span>学分</span><span>难度</span><span>预期成绩</span><span></span><span></span></div>
  ${A.courses.map(c=>`<div class="row crow"><input aria-label="课程名" placeholder="课程名" data-l="academic.courses" data-id="${esc(c.id)}" data-f="name" value="${esc(c.name)}"><input aria-label="学分" type="number" inputmode="decimal" min="0" max="8" step="0.5" data-l="academic.courses" data-id="${esc(c.id)}" data-f="cr" value="${esc(c.cr)}"><select aria-label="难度" data-n data-l="academic.courses" data-id="${esc(c.id)}" data-f="diff">${opts([1,2,3,4,5].map(i=>[i,DIFF[i]]),c.diff)}</select><select aria-label="预期成绩" data-l="academic.courses" data-id="${esc(c.id)}" data-f="g">${opts(GRADES.map(g=>[g,g==='—'?'未知':g]),c.g)}</select><span class="badge" data-cb="${esc(c.id)}"></span><button class="x" type="button" aria-label="删除这门课" data-act="del" data-l="academic.courses" data-id="${esc(c.id)}">×</button></div>`).join('')||'<p class="hint">还没有课。</p>'}
  <div class="acts"><button class="btn ghost" type="button" data-act="add-course">＋ 加一门课</button></div><div id="ac-load" style="margin-top:16px"></div></div>`},

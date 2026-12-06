@@ -5,7 +5,7 @@ A single-file web app that treats life as a system of four subsystems (学业 / 
 Open `index.html` in a browser (data stays in that browser), or use the published Claude artifact (data syncs between phone and laptop).
 
 ## What it measures
-- **学业**: GPA against your own lines (stable 3.7 / acceptable 3.6 / watch 3.3), expected grade per course (A- and up ideal, B+ floor, B watch, B- and below unstable), and a difficulty budget (difficulty × credits ÷ 4).
+- **学业**: GPA against your own lines (stable 3.7 / acceptable 3.6 / watch 3.3), expected grade per course (A- and up ideal, B+ fine, B is the floor, B- and below unstable), and a difficulty budget (difficulty × credits ÷ 4).
 - **金钱**: months of runway, monthly net flow, debt, number of credit cards/lines.
 - **人际**: how many kinds of circles your close people come from, how concentrated they are in one circle, how many people you could ask for help.
 - **身心**: weekly 1–10 self-ratings for sleep, energy, mood, body.
