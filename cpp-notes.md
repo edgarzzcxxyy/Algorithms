@@ -91,7 +91,71 @@ priority_queue<int> mx;                              // default: max-heap, top()
 priority_queue<int, vector<int>, greater<int>> mn;   // greater: min-heap, top() is the smallest
 ```
 
-The comparator works **the opposite way from `sort`**: returning true means `a` has **lower** priority and goes after `b`. So `>` puts the smallest on top.
+### How to read the comparator: the weaker one goes back
+
+`comp(x, y)` returning true means **x is weaker than y**. The weaker element goes back (further from the top, popped later); the strongest one is on top.
+
+| Comparator | Definition | Who is weaker | Goes back | `top()` |
+|------------|------------|---------------|-----------|---------|
+| `less` (default) | `x < y` | the smaller one | small | the largest (max-heap) |
+| `greater` | `x > y` | the larger one | large | the smallest (min-heap) |
+
+`less` and `greater` are defined as `x < y` and `x > y`; the names don't flip. What feels flipped is the effect: `less` gives a max-heap, `greater` a min-heap.
+
+Writing your own: the `return` condition says **when x is weaker**. To put the largest `b` on top, a smaller `b` is weaker, so write `return x.second < y.second;`. In short: in a priority_queue, write the opposite sign of what you want on top (`>` → smallest on top, `<` → largest on top).
+
+Check: the element you want on top must give `comp(top, y) == false` for every other `y`. With `1, 5, 9`:
+
+| Comparator | Candidate | `comp(candidate, others)` | On top? |
+|------------|-----------|---------------------------|---------|
+| `less` | 9 | `9 < 1` false, `9 < 5` false | yes |
+| `less` | 5 | `5 < 9` true | no |
+| `greater` | 1 | `1 > 5` false, `1 > 9` false | yes |
+| `greater` | 9 | `9 > 1` true | no |
+
+### Opposite of sort
+
+`sort` uses the same comparator the other way: `comp(x, y)` true puts x **in front**. So `greater` in `sort` is descending, and in a priority_queue it's a min-heap.
+
+| Comparator | `sort` | priority_queue |
+|------------|--------|----------------|
+| `less`, `x < y` | ascending: `[1, 5, 9]` | top is 9 |
+| `greater`, `x > y` | descending: `[9, 5, 1]` | top is 1 |
+
+Memory aid: with the same comparator, the **last** element of the `sort` result is the priority_queue's `top()`.
+
+### A heap only guarantees the top
+
+The priority_queue does not keep all elements sorted. Pushing `1..7` into `priority_queue<int>`:
+
+```
+internal order: 7 5 6 4 2 1 3   ← only the first is guaranteed to be the largest
+pop order:      7 6 5 4 3 2 1   ← after each pop it re-adjusts, so the new top is the largest left
+```
+
+`top()` is O(1); `push` and `pop` are O(log n). Popping everything gives sorted order.
+
+### Custom order on pairs `{a, b}`
+
+Put what you sort by first in the pair. Remember the default is a **max-heap** (Python's heapq is a min-heap):
+
+```cpp
+vector<pair<int,int>> pairs = {{3, 1}, {1, 5}, {1, 2}, {2, 9}};   // {a, b}
+
+priority_queue<pair<int,int>> h;                          // largest b on top
+for (auto [a, b] : pairs) h.push({b, a});                 // top: b=9, a=2
+
+priority_queue<pair<int,int>, vector<pair<int,int>>, greater<pair<int,int>>> h2;   // smallest b on top
+for (auto [a, b] : pairs) h2.push({b, a});                // top: b=1, a=3
+
+priority_queue<pair<int,int>> h3;                         // smallest b on top, via negation
+for (auto [a, b] : pairs) h3.push({-b, a});               // top: -b=-1, a=3
+```
+
+| Top wanted | C++ | Python (heapq) |
+|------------|-----|----------------|
+| largest b | default heap, push `{b, a}` | push `(-b, a)` |
+| smallest b | `greater<>`, push `{b, a}`; or default heap, push `{-b, a}` | push `(b, a)` |
 
 ### Custom comparator: use a struct
 
@@ -109,6 +173,35 @@ priority_queue<pair<int,int>, vector<pair<int,int>>, Cmp> pq;
 - Keep the `const` at the end; some compilers require it.
 - Works in every C++ version, no extra arguments needed.
 - The same struct can be passed to `sort` as `Cmp()`, but there `>` means descending. Keep separate comparators for `sort` and `priority_queue` to avoid mixing up the directions.
+
+Several conditions: write "when is x weaker" for each condition in order.
+
+```cpp
+struct Cmp2 {
+    bool operator()(const pair<int,int>& x, const pair<int,int>& y) const {
+        // x = {a, b}
+        if (x.second != y.second) return x.second < y.second;   // smaller b is weaker → largest b on top
+        return x.first > y.first;                               // b tie: larger a is weaker → smallest a on top
+    }
+};
+
+priority_queue<pair<int,int>, vector<pair<int,int>>, Cmp2> h(pairs.begin(), pairs.end());
+// top: a=2, b=9
+```
+
+The same order in Python with `__lt__`, where the direction is **not** reversed (`__lt__` true = self is closer to the top):
+
+```python
+def __lt__(self, other):
+    if self.b != other.b:
+        return self.b > other.b     # larger b on top
+    return self.a < other.a         # b tie: smaller a on top
+```
+
+| | Python `__lt__` | C++ struct |
+|---|-----------------|------------|
+| Returning true means | self is closer to the top | x is weaker, goes back |
+| Largest b on top | `self.b > other.b` | `x.second < y.second` |
 
 ### With a lambda: decltype and pq(cmp)
 
