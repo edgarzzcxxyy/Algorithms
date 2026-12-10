@@ -17,6 +17,7 @@ Algorithm practice and mock interview solutions (Python), grouped by core algori
 
 ## Other
 - [Python notes](python-notes.md): Python syntax for algorithms (heapq custom order, custom sort, sorting a dict)
+- [C++ notes](cpp-notes.md): sorting a map with comparators, `tie`, `stable_sort`, priority_queue comparators, C++ vs Python
 - [Mock interviews](mock-interviews/): session logs with problem lists, interviewer notes, REACTO
 - [Behavioral](behavioral/): BQ notes and question list
 
