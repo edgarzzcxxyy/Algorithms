@@ -8,6 +8,9 @@
 | # | Problem | Core algorithm | Time | Space |
 |---|---------|----------------|------|-------|
 | — | [Shortest Trip with Fuel and Gas Stations](gas_station_shortest_path.py) | BFS on state (city, fuel), refill to c at stations | O((V + E) · C) | O(V · C) |
+| 994 | [Rotting Oranges](0994_rotting_oranges.cpp) (C++) | Multi-source BFS level by level, then scan for healthy cells left | O(m · n) | O(m · n) |
+
+All mistakes, including 994's, are also collected in [../mistakes/bfs-grid-graph.md](../mistakes/bfs-grid-graph.md).
 
 ## Mistakes to remember
 

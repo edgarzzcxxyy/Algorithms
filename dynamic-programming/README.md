@@ -11,6 +11,8 @@
 
 ## Mistakes to remember
 
+Also collected in the mistake collection: [DP / recursion](../mistakes/dp-recursion.md), [Python syntax](../mistakes/python-syntax.md).
+
 **322 Coin Change**
 - Called `Solution.coinExchange([1,2,5], 11)` on the class, so `[1,2,5]` was bound to `self` → `TypeError: missing 1 required positional argument: 'amount'`. Use `Solution().coinChange(...)` or a top-level function.
 - `List[int]` without `from typing import List` (Pyright flagged it). Use built-in `list[int]`. Same root cause as `defaultdict(List[int])` in 314.

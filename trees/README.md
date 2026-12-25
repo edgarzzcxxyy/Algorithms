@@ -14,6 +14,8 @@
 
 ## Mistakes to remember
 
+Also collected in the mistake collection: [BFS / grid / graph](../mistakes/bfs-grid-graph.md), [Python syntax](../mistakes/python-syntax.md).
+
 **314 Vertical Order**
 - `defaultdict(List[int])` fails; use `defaultdict(list)`.
 - `append[...]` vs `append(...)`.

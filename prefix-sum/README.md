@@ -14,6 +14,8 @@
 
 ## Mistakes to remember
 
+Also collected in the mistake collection: [sliding window](../mistakes/sliding-window.md), [edge cases](../mistakes/edge-cases.md).
+
 **560 Subarray Sum Equals K** (not finished in the interview)
 - Went straight to a sliding window (`left, right`, grow while `cur < k`). It breaks when nums has negative numbers: ask about negatives first, then use prefix sum + hash map.
 - Base case `if len(nums) == 0 or len(nums) == 1: return 1` is wrong: one element counts only if it equals k; empty gives 0.
