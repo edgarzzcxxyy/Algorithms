@@ -15,6 +15,7 @@ See also [../cpp-notes.md](../cpp-notes.md).
 | 9 | Typo in a type name | `bvector<string>` | `vector<string>` | 1 | 2026-12 Q1 692 |
 | 10 | `size()` (unsigned) compared with `int`: compiler warning only | `res.size() == k` | `(int)res.size() == k` | 1 | 2026-12 Q1 692 |
 | 11 | `应输入"{"` (expected a `{`) on the first function: the `namespace` line above it is wrong | see [below](#应输入--namespace) | `using namespace std;` | 1 | 2026-12-25, 167 Two Sum II |
+| 12 | No `return` after the loop in a function that returns a value (g++: `control reaches end of non-void function`; a warning, but undefined behavior if the code gets there) | `while(...){ ... return res; ... } }` ([full code](two-pointers.md#167-two-sum-ii-returned-indices)) | add `return {};` after the loop | 1 | 2026-12-25, 167 Two Sum II |
 
 ## 应输入 { (namespace)
 

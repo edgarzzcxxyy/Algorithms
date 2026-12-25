@@ -8,11 +8,12 @@ Review a module's file before practicing that module. Before saying "done" on a 
 
 | Module | File | Entries |
 |--------|------|---------|
-| C++ syntax | [cpp-syntax.md](cpp-syntax.md) | 11 + how to read error messages |
+| C++ syntax | [cpp-syntax.md](cpp-syntax.md) | 12 + how to read error messages |
 | Python syntax | [python-syntax.md](python-syntax.md) | 10 |
 | Hash map / set | [hash-map-set.md](hash-map-set.md) | 4 |
 | Sorting and comparators | [sorting-comparators.md](sorting-comparators.md) | 2 + things easy to confuse |
 | BFS / grid / graph | [bfs-grid-graph.md](bfs-grid-graph.md) | 14 |
+| Two pointers | [two-pointers.md](two-pointers.md) | 1 |
 | Sliding window | [sliding-window.md](sliding-window.md) | 4 |
 | DP / recursion | [dp-recursion.md](dp-recursion.md) | 3 |
 | Edge cases | [edge-cases.md](edge-cases.md) | checklist + 9 misses |

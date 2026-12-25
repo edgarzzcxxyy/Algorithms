@@ -12,7 +12,7 @@
 
 ## Mistakes to remember
 
-Also collected in the mistake collection: [edge cases](../mistakes/edge-cases.md), [Python syntax](../mistakes/python-syntax.md).
+Also collected in the mistake collection: [two pointers](../mistakes/two-pointers.md), [edge cases](../mistakes/edge-cases.md), [Python syntax](../mistakes/python-syntax.md).
 
 **415 Add Strings**
 - `if ptr < 0: digit = 0` followed by an unconditional `digit = int(s[ptr])` overwrites the 0; a negative index silently reads from the end in Python. Use if/else.
