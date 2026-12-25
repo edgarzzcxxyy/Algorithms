@@ -8,7 +8,7 @@ Review a module's file before practicing that module. Before saying "done" on a 
 
 | Module | File | Entries |
 |--------|------|---------|
-| C++ syntax | [cpp-syntax.md](cpp-syntax.md) | 10 |
+| C++ syntax | [cpp-syntax.md](cpp-syntax.md) | 11 + how to read error messages |
 | Python syntax | [python-syntax.md](python-syntax.md) | 10 |
 | Hash map / set | [hash-map-set.md](hash-map-set.md) | 4 |
 | Sorting and comparators | [sorting-comparators.md](sorting-comparators.md) | 2 + things easy to confuse |

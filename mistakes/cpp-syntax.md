@@ -14,3 +14,24 @@ See also [../cpp-notes.md](../cpp-notes.md).
 | 8 | Didn't remember how to start the file | — | `#include <bits/stdc++.h>` + `using namespace std;` (GCC only; on Apple Clang include each header) | 1 | 2026-12 Q1 692 |
 | 9 | Typo in a type name | `bvector<string>` | `vector<string>` | 1 | 2026-12 Q1 692 |
 | 10 | `size()` (unsigned) compared with `int`: compiler warning only | `res.size() == k` | `(int)res.size() == k` | 1 | 2026-12 Q1 692 |
+| 11 | Unfinished line at the top of the file; the editor puts the error on the **next** line (`应输入"{"`, C/C++ 130, on `vector`) | probably `namespace std` without `using` and `;` (the line itself wasn't visible, so not confirmed) | `using namespace std;` | 1 | 2026-12-25, 167 Two Sum II |
+
+## Reading error messages
+
+The reported line is where the compiler got stuck. The cause is often the line **above** it, so check upward first.
+
+What g++ says when the top of the file is wrong and the next line is `vector<int> TwoSum(...)`:
+
+| Top of the file | Error | Reported on |
+|-----------------|-------|-------------|
+| `namespace std` | `expected '{' before 'vector'` | the `vector` line |
+| `namespace std;` | `expected '{' before ';' token` | the `namespace` line |
+| `using namespace std` (no `;`) | `expected ';' before 'vector'` | the `using` line |
+| `#include <vector>` missing | `'vector' does not name a type` | the `vector` line |
+
+Correct start (works on a Mac, where Apple Clang has no `<bits/stdc++.h>`):
+
+```cpp
+#include <vector>
+using namespace std;
+```
