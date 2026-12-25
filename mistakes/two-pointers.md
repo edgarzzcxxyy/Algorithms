@@ -6,7 +6,14 @@
 
 ## 167 Two Sum II: returned indices
 
-**My code** (pointer movement is right, only the returned indices are wrong):
+| Version | Time | Changed | Result |
+|---------|------|---------|--------|
+| v1 | 2026-12-25 22:04 | first version | 5 of 5 test cases wrong: returned indices; no `return` after the loop |
+| v2 | 2026-12-25 22:07 | `left` → `left + 1`, `right -1` → `right + 1`, added `return {};` | all correct |
+
+### v1
+
+Pointer movement is right, only the returned indices are wrong:
 
 ```cpp
 //优化概念解析一个操作拿到了n个数据
@@ -37,3 +44,19 @@ vector<int> TwoSum(vector<int> & nums, int target){
 **Why:** the problem counts from 1, `left` and `right` count from 0. Every 0-based index becomes 1-based by adding 1, for both pointers.
 
 Also in this code: no `return` after the loop, see [C++ syntax #12](cpp-syntax.md).
+
+### v1 → v2
+
+```diff
+-            res.push_back(left);
+-            res.push_back(right -1);
++            res.push_back(left + 1); //one index 
++            res.push_back(right + 1);
+             return res;
+...
+     }
++    return {};
+ }
+```
+
+Full v2: [0167_two_sum_ii.cpp](../two-pointers/0167_two_sum_ii.cpp)

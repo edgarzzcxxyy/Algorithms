@@ -45,5 +45,6 @@ Review a module's file before practicing that module. Before saying "done" on a 
 
 - **Same mistake again:** add 1 to Times and add the new place to Where.
 - **Keep the original code:** store the code exactly as I wrote it, together with the error message. Don't replace it with a summary or file it under a more general mistake.
+- **Record every version:** for each problem keep a version table (time, what changed, result), the full code of the first version, and a diff for each later one. The final version goes in the topic folder.
 - **New mistake:** add a row to the module's table: what went wrong, wrong code, right code, Times = 1, Where (date + problem).
 - Update **Repeated most often** when something reaches 2.
