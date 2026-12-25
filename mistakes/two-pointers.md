@@ -2,7 +2,7 @@
 
 | # | Mistake | Wrong | Right | Times | Where |
 |---|---------|-------|-------|-------|-------|
-| 1 | Converted 0-based indices to 1-based the wrong way | `push_back(left)`, `push_back(right -1)` | `push_back(left + 1)`, `push_back(right + 1)` | 1 | 2026-12-25, 167 Two Sum II |
+| 1 | Converted 0-based indices to 1-based the wrong way | `push_back(left)`, `push_back(right -1)` | `push_back(left + 1)`, `push_back(right + 1)` | 1 | 2026-12-25, [167](../two-pointers/0167_two_sum_ii.cpp) Two Sum II |
 
 ## 167 Two Sum II: returned indices
 

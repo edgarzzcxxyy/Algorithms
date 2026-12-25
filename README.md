@@ -6,7 +6,7 @@ Algorithm practice and mock interview solutions (Python and C++), grouped by cor
 
 | Topic | Core idea | Problems |
 |-------|-----------|----------|
-| [Two Pointers](two-pointers/) | Two indices instead of nested loops; walk from the end for digit arithmetic | 415, Two Sum (all pairs) |
+| [Two Pointers](two-pointers/) | Two indices instead of nested loops; walk from the end for digit arithmetic | 167, 415, Two Sum (all pairs) |
 | [Sliding Window](sliding-window/) | Grow right, shrink left while the window breaks the condition | 3 |
 | [Hash Map](hash-map/) | Count / look up by key; sort the entries when order matters | 692 |
 | [Prefix Sum](prefix-sum/) | Range sum = prefix difference; + hash map for target sums, + binary search for weighted pick | 560, K Winners |
