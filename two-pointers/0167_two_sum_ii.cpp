@@ -19,8 +19,8 @@ vector<int> TwoSum(vector<int> & nums, int target){
     vector<int> res;
     while(left < right){
         if(nums[left]+nums[right] == target){
-            res.push_back(left + 1); //one index 
-            res.push_back(right + 1);
+            res.push_back(left);
+            res.push_back(right -1);
             return res;
         }
         else if(nums[left]+nums[right] > target){
@@ -30,7 +30,6 @@ vector<int> TwoSum(vector<int> & nums, int target){
             left++;
         }
     }
-    return {};
 }
 
 // tests
