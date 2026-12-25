@@ -4,7 +4,7 @@ See also [../cpp-notes.md](../cpp-notes.md).
 
 | # | Mistake | Wrong | Right | Times | Where |
 |---|---------|-------|-------|-------|-------|
-| 1 | Missing semicolon | `test[term]++` / `{return a.second > b.second}` / no `;` at the top of the file, above the function | `test[term]++;` / `{return a.second > b.second;}` / `using namespace std;` | 3 | 2026-12 Q1 [692](../hash-map/0692_top_k_frequent_words.cpp) (twice); 2026-12-25, 167 Two Sum II (VS Code showed `应输入"{"`, C/C++ 130, on the next line) |
+| 1 | Missing semicolon | `test[term]++` / `{return a.second > b.second}` | `test[term]++;` / `{return a.second > b.second;}` | 2 | 2026-12 Q1 [692](../hash-map/0692_top_k_frequent_words.cpp) |
 | 2 | Lambda inside `sort`: extra `)`, missing `);` | `sort(b, e, [](const auto& a, const auto& b)){ ... }` | `sort(b, e, [](const auto& a, const auto& b){ ... });` | 1 | 2026-12 Q1 692 |
 | 3 | `vector` has no `append` | `res.append(term);` | `res.push_back(term);` | 1 | 2026-12 Q1 692 |
 | 4 | `==` where `=` was meant (compares, changes nothing) | `grid[r][c] == 2;` | `grid[r][c] = 2;` | 1 | 2026-12 Q2 [994](../graphs/0994_rotting_oranges.cpp) |
@@ -14,6 +14,31 @@ See also [../cpp-notes.md](../cpp-notes.md).
 | 8 | Didn't remember how to start the file | — | `#include <bits/stdc++.h>` + `using namespace std;` (GCC only; on Apple Clang include each header) | 1 | 2026-12 Q1 692 |
 | 9 | Typo in a type name | `bvector<string>` | `vector<string>` | 1 | 2026-12 Q1 692 |
 | 10 | `size()` (unsigned) compared with `int`: compiler warning only | `res.size() == k` | `(int)res.size() == k` | 1 | 2026-12 Q1 692 |
+| 11 | `应输入"{"` (expected a `{`) on the first function: the `namespace` line above it is wrong | see [below](#应输入--namespace) | `using namespace std;` | 1 | 2026-12-25, 167 Two Sum II |
+
+## 应输入 { (namespace)
+
+**Error:** VS Code, `应输入"{"`, C/C++ (130), underlined `vector` on line 5.
+
+**My code** (from the screenshot; lines 2-4 were covered by the error popup):
+
+```cpp
+//优化概念解析一个操作拿到了n个数据
+// lines 2-4 not visible: the namespace line was here, without a ;
+
+vector<int> TwoSum(vector<int> & nums, int target){
+
+}
+```
+
+**Why `{`:** `namespace xxx` on its own means "define a namespace called xxx", so the compiler expects `{ ... }` after it. It reads on to the next line, finds `vector` instead of `{`, and puts the error there.
+
+| Written | What it means |
+|---------|---------------|
+| `namespace std { ... }` | define / add to a namespace, needs `{ }` |
+| `using namespace std;` | use the names in `std` directly, needs `using` and `;` |
+
+**Fix:** `using namespace std;`
 
 ## Reading error messages
 
