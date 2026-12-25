@@ -4,7 +4,7 @@ See also [../cpp-notes.md](../cpp-notes.md).
 
 | # | Mistake | Wrong | Right | Times | Where |
 |---|---------|-------|-------|-------|-------|
-| 1 | Missing semicolon | `test[term]++` / `{return a.second > b.second}` | `test[term]++;` / `{return a.second > b.second;}` | 2 | 2026-12 Q1 [692](../hash-map/0692_top_k_frequent_words.cpp) |
+| 1 | Missing semicolon | `test[term]++` / `{return a.second > b.second}` / no `;` at the top of the file, above the function | `test[term]++;` / `{return a.second > b.second;}` / `using namespace std;` | 3 | 2026-12 Q1 [692](../hash-map/0692_top_k_frequent_words.cpp) (twice); 2026-12-25, 167 Two Sum II (VS Code showed `应输入"{"`, C/C++ 130, on the next line) |
 | 2 | Lambda inside `sort`: extra `)`, missing `);` | `sort(b, e, [](const auto& a, const auto& b)){ ... }` | `sort(b, e, [](const auto& a, const auto& b){ ... });` | 1 | 2026-12 Q1 692 |
 | 3 | `vector` has no `append` | `res.append(term);` | `res.push_back(term);` | 1 | 2026-12 Q1 692 |
 | 4 | `==` where `=` was meant (compares, changes nothing) | `grid[r][c] == 2;` | `grid[r][c] = 2;` | 1 | 2026-12 Q2 [994](../graphs/0994_rotting_oranges.cpp) |
@@ -14,7 +14,6 @@ See also [../cpp-notes.md](../cpp-notes.md).
 | 8 | Didn't remember how to start the file | — | `#include <bits/stdc++.h>` + `using namespace std;` (GCC only; on Apple Clang include each header) | 1 | 2026-12 Q1 692 |
 | 9 | Typo in a type name | `bvector<string>` | `vector<string>` | 1 | 2026-12 Q1 692 |
 | 10 | `size()` (unsigned) compared with `int`: compiler warning only | `res.size() == k` | `(int)res.size() == k` | 1 | 2026-12 Q1 692 |
-| 11 | Unfinished line at the top of the file; the editor puts the error on the **next** line (`应输入"{"`, C/C++ 130, on `vector`) | probably `namespace std` without `using` and `;` (the line itself wasn't visible, so not confirmed) | `using namespace std;` | 1 | 2026-12-25, 167 Two Sum II |
 
 ## Reading error messages
 

@@ -8,7 +8,7 @@ Review a module's file before practicing that module. Before saying "done" on a 
 
 | Module | File | Entries |
 |--------|------|---------|
-| C++ syntax | [cpp-syntax.md](cpp-syntax.md) | 11 + how to read error messages |
+| C++ syntax | [cpp-syntax.md](cpp-syntax.md) | 10 + how to read error messages |
 | Python syntax | [python-syntax.md](python-syntax.md) | 10 |
 | Hash map / set | [hash-map-set.md](hash-map-set.md) | 4 |
 | Sorting and comparators | [sorting-comparators.md](sorting-comparators.md) | 2 + things easy to confuse |
@@ -24,10 +24,10 @@ Review a module's file before practicing that module. Before saying "done" on a 
 |---------|-------|--------|
 | Rows vs columns: used `grid.size()` where `grid[0].size()` was needed | 3 | [BFS / grid](bfs-grid-graph.md) |
 | Didn't test with the actual code (traced the intended algorithm, or didn't trace) | 3 | [Interview process](interview-process.md) |
+| Missing semicolon | 3 | [C++ syntax](cpp-syntax.md) |
 | BFS level loop: level size taken wrong | 2 | [BFS / grid](bfs-grid-graph.md) |
 | `? :` written backwards | 2 | [C++ syntax](cpp-syntax.md) |
 | `0 <= x < n` chained comparison in C++ | 2 | [C++ syntax](cpp-syntax.md) |
-| Missing semicolon | 2 | [C++ syntax](cpp-syntax.md) |
 | `List[int]` type without importing it | 2 | [Python syntax](python-syntax.md) |
 | Skipped or late clarification | 2 | [Interview process](interview-process.md) |
 | Copy-paste slip: used the other variable (`curr_r` for the column, `node.left` for the right child) | 2 | [BFS / grid](bfs-grid-graph.md) |
